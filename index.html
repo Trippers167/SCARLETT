@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="SCARLETT">
 <title>SCARLETT — le Waze de la sécurité entre femmes</title>
 <link rel="icon" id="favicon" href="data:,">
-<link rel="apple-touch-icon" id="appleIcon" href="data:,">
+<link rel="apple-touch-icon" sizes="180x180" id="appleIcon" href="data:,">
+<meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +33,7 @@ body{margin:0;background:
   radial-gradient(900px 600px at -15% 10%,rgba(6,95,70,.28),transparent 60%),
   linear-gradient(180deg,var(--nuit) 0%,#061a10 55%,#04120c 100%);
   color:var(--texte);font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
-  font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
   padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 h1,h2,h3{font-family:"Lora",Georgia,serif;font-weight:600;line-height:1.18;margin:0}
 p{margin:0}
@@ -42,7 +43,7 @@ button,input,select,textarea,a.btn{min-height:44px}
 :focus-visible{outline:3px solid var(--accent2);outline-offset:2px;border-radius:8px}
 .enveloppe{max-width:1120px;margin:0 auto;padding:0 16px}
 /* ---------- En-tête ---------- */
-header{padding:22px 0 6px}
+header{padding:calc(22px + env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) 6px env(safe-area-inset-left,0px)}
 .marque{display:flex;align-items:center;gap:14px}
 .logo{width:54px;height:54px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;
   background:linear-gradient(150deg,#064e3b,#04120c);border:1px solid var(--ligne);box-shadow:var(--ombre)}
@@ -243,7 +244,7 @@ ul.classement li.moi-ligne{border-color:var(--accent);color:var(--texte);font-we
 .interrupteur input{width:24px;height:24px;accent-color:var(--accent)}
 /* ---------- Barre SOS fixe ---------- */
 .barre-sos{position:fixed;left:0;right:0;bottom:0;z-index:900;
-  padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:12px calc(14px + env(safe-area-inset-right,0px)) calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(14px + env(safe-area-inset-left,0px));
   background:linear-gradient(180deg,rgba(4,18,12,0),rgba(4,18,12,.95) 32%)}
 .barre-sos-interieur{max-width:1120px;margin:0 auto;display:flex;gap:12px}
 .btn-sos{flex:1.5;display:flex;align-items:center;justify-content:center;gap:11px;border:none;border-radius:18px;
@@ -254,6 +255,18 @@ ul.classement li.moi-ligne{border-color:var(--accent);color:var(--texte);font-we
   border-radius:18px;padding:12px;text-decoration:none;font-weight:800;font-size:1.22rem;color:var(--rouge);
   background:rgba(8,36,24,.97);border:2px solid var(--rouge)}
 .btn-911 small{font-size:.72rem;color:var(--doux);font-weight:600}
+/* ---------- Bannière installation iPhone ---------- */
+.banniere-ios{display:none;margin-top:18px;border-radius:var(--rayon);padding:18px 20px;
+  background:linear-gradient(160deg,#0a3d28,#062418);border:2px solid var(--accent);box-shadow:var(--ombre)}
+.banniere-ios.visible{display:block}
+.banniere-ios h2{font-size:1.3rem;margin-bottom:6px}
+.banniere-ios p{color:var(--doux)}
+.banniere-ios ol{margin:10px 0 4px;padding-left:22px;color:var(--texte);font-weight:600}
+.banniere-ios li{margin:6px 0}
+.banniere-ios .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+@keyframes flashAlerte{0%,100%{filter:brightness(1)}50%{filter:brightness(1.65)}}
+.banniere-alerte.flash{animation:flashAlerte .45s ease-in-out 4}
+@media (prefers-reduced-motion: reduce){.banniere-alerte.flash{animation:none}}
 /* ---------- Alerte SOS entrant / actif ---------- */
 .alerte-sos{display:none;margin-top:20px;border-radius:var(--rayon);padding:20px;
   background:linear-gradient(160deg,#4a0e18,#2a0812);border:2px solid var(--rouge);box-shadow:0 18px 44px rgba(200,30,43,.4)}
@@ -302,6 +315,7 @@ ul.classement li.moi-ligne{border-color:var(--accent);color:var(--texte);font-we
     </nav>
   </header>
 
+  <div class="banniere-ios" id="banniereIos" role="region" aria-label="Installer SCARLETT sur iPhone"></div>
   <div class="banniere-alerte" id="banniereMarche" role="alert" aria-live="assertive"></div>
   <div class="alerte-sos" id="alerteSosEntrant" role="alert" aria-live="assertive"></div>
   <div class="alerte-sos" id="panneauSosActif" role="status"></div>
@@ -511,19 +525,19 @@ ul.classement li.moi-ligne{border-color:var(--accent);color:var(--texte);font-we
         <div class="actions">
           <button class="btn btn-accent cache" id="btnInstaller" type="button">Installer SCARLETT</button>
         </div>
-        <h3 style="margin-top:18px;font-size:1.12rem">Android (Chrome)</h3>
+        <h3 style="margin-top:18px;font-size:1.12rem">📱 iPhone (Safari) — 3 étapes</h3>
+        <ol class="etapes">
+          <li>Touche le bouton <b>Partager</b> en bas de Safari (le carré avec une flèche ↑).</li>
+          <li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b>.</li>
+          <li>Touche <b>« Ajouter »</b> : l'icône verte SCARLETT apparaît, l'app s'ouvre en plein écran.</li>
+        </ol>
+        <p class="aide">Tu es dans Facebook, Instagram ou Chrome sur iPhone ? L'installation se fait seulement depuis <b>Safari</b> : copie le lien https://trippers167.github.io/SCARLETT/ et colle-le dans Safari.</p>
+        <h3 style="margin-top:14px;font-size:1.12rem">Android (Chrome)</h3>
         <ol class="etapes">
           <li>Ouvre ce lien dans <b>Chrome</b>.</li>
           <li>Touche le menu <b>⋮</b> en haut à droite.</li>
           <li>Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</li>
           <li>Confirme : l'icône verte apparaît sur ton écran d'accueil.</li>
-        </ol>
-        <h3 style="margin-top:14px;font-size:1.12rem">iPhone (Safari)</h3>
-        <ol class="etapes">
-          <li>Ouvre ce lien dans <b>Safari</b>.</li>
-          <li>Touche le bouton <b>Partager</b> (le carré avec une flèche).</li>
-          <li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b>.</li>
-          <li>Touche <b>« Ajouter »</b> : l'app s'ouvre ensuite en plein écran.</li>
         </ol>
         <p class="aide">Honnêtement : cette version en un seul fichier ne peut pas encore envoyer de notifications push quand l'app est complètement fermée — un SOS n'alerte que les utilisatrices SCARLETT dont l'app est actuellement ouverte — l'installation seule ne suffit pas. Les vraies notifications push sont l'étape suivante du projet.</p>
       </div>
@@ -1246,7 +1260,8 @@ function demanderPosition(silencieux){
     $("btnGeo").disabled = false;
     $("btnGeo").textContent = "◎ Utiliser ma position";
     if(!silencieux){
-      $("notePosition").innerHTML = "Position refusée ou indisponible — aucun souci. <strong>Choisis ta ville</strong> dans la liste pour voir les signalements du secteur, et réessaie le GPS quand tu voudras recevoir les SOS proches.";
+      $("notePosition").innerHTML = "Position refusée ou indisponible — aucun souci. <strong>Choisis ta ville</strong> dans la liste pour voir les signalements du secteur." +
+        (estIos ? " Sur iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Safari → <strong>Pendant l'utilisation</strong>, puis réessaie." : " Réessaie le GPS quand tu voudras recevoir les SOS proches.");
       $("choixVille").focus();
     }
   }, { enableHighAccuracy:true, timeout:12000, maximumAge:60000 });
@@ -1457,6 +1472,34 @@ function initEclair(){
 var marche = { active:false, suivi:null, cap:null, dernierePos:null,
                alertes:new Map(), dernierePresence:0 };
 var RAYON_ALERTE = { harcelement:400, eviter:400, eclairage:300, sure:250, foule:250, sos:1000 };
+var estIos = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var audioCtx = null;
+function debloquerAudio(){
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(AC && !audioCtx) audioCtx = new AC();
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    if("speechSynthesis" in window) speechSynthesis.getVoices();
+  }catch(e){}
+}
+function bipAlerte(genre){
+  /* iPhone web : pas de vibration possible. Bip sonore + flash visuel honnêtes. */
+  try{
+    debloquerAudio();
+    if(!audioCtx) return;
+    var t = audioCtx.currentTime;
+    [0,0.28].forEach(function(delai){
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = genre === "positive" ? 880 : 660;
+      g.gain.setValueAtTime(0.0001, t+delai);
+      g.gain.exponentialRampToValueAtTime(0.18, t+delai+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+delai+0.22);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t+delai); o.stop(t+delai+0.25);
+    });
+  }catch(e){}
+}
 function parler(texte){
   if(!$("voixMarche").checked) return;
   try{
@@ -1469,7 +1512,7 @@ function parler(texte){
 }
 function montrerBanniere(genre, titre, texte){
   var b = $("banniereMarche");
-  b.className = "banniere-alerte visible " + genre;
+  b.className = "banniere-alerte visible flash " + genre;
   b.innerHTML = "<h2>" + echapper(titre) + "</h2><p>" + echapper(texte) + "</p>" +
     "<div class='actions'><button class='btn btn-fantome' id='btnFermerBanniere' type='button'>Compris</button></div>";
   $("btnFermerBanniere").addEventListener("click", function(){
@@ -1482,8 +1525,9 @@ function declencherAlerte(cle, genre, titre, texte, distance){
   if(avant && maintenant - avant.ts < 5*60000 && distance > avant.distance - 50) return;
   marche.alertes.set(cle, { ts:maintenant, distance:distance });
   montrerBanniere(genre, titre, texte);
-  try{ if(navigator.vibrate)
-    navigator.vibrate(genre === "positive" ? [80] : [250,100,250]); }catch(e){}
+  var vibre = false;
+  try{ if(navigator.vibrate) vibre = navigator.vibrate(genre === "positive" ? [80] : [250,100,250]); }catch(e){}
+  if(!vibre) bipAlerte(genre); /* iPhone : son + flash à la place de la vibration */
   parler(titre + ". " + texte);
 }
 function devantMoi(lat,lng){
@@ -1560,7 +1604,7 @@ function basculerMarche(){
   marche.active = true;
   $("btnMarche").textContent = "■ Arrêter la marche guidée";
   $("puceMarche").innerHTML = "Marche guidée : <strong>active — alertes devant toi</strong>";
-  retour($("retourMarche"),"ok","Marche guidée active. Garde l'app ouverte : je t'alerte devant toi, par bannière, vibration et voix. Au départ, le réseau peut être vide — tes signalements éclair aident les prochaines.");
+  debloquerAudio(); retour($("retourMarche"),"ok","Marche guidée active. Garde l'app ouverte : je t'alerte devant toi, par bannière, son et voix" + (estIos ? " (l'iPhone ne vibre pas depuis le web)" : " et vibration") + ". Au départ, le réseau peut être vide — tes signalements éclair aident les prochaines.");
   marche.suivi = navigator.geolocation.watchPosition(majPositionMarche, function(){
     retour($("retourMarche"),"erreur","GPS refusé ou indisponible : autorise la position pour la marche guidée.");
     if(marche.active) basculerMarche();
@@ -2039,7 +2083,7 @@ function initPwa(){
   try{
     var icone192 = dessinerIcone(192), icone512 = dessinerIcone(512);
     $("favicon").href = icone192;
-    $("appleIcon").href = icone192;
+    $("appleIcon").href = dessinerIcone(180);
     var manifest = {
       name:"SCARLETT — réseau de sécurité entre femmes",
       short_name:"SCARLETT",
@@ -2074,9 +2118,50 @@ function initPwa(){
   });
 }
 
+/* ---------- Bannière installation iPhone (détection iOS) ---------- */
+function initBanniereIos(){
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if(!ios) return;
+  var installee = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  if(installee) return;
+  try{ if(localStorage.getItem("scarlett-ios-banniere-fermee")) return; }catch(e){}
+  var safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  var dansApp = /FBAN|FBAV|Instagram|Messenger|WhatsApp|Line\//.test(ua);
+  var b = $("banniereIos");
+  var etapes = (safari && !dansApp)
+    ? "<ol><li>Touche <b>Partager</b> en bas de Safari (carré avec flèche ↑)</li>" +
+      "<li>Choisis <b>« Sur l'écran d'accueil »</b></li>" +
+      "<li>Touche <b>« Ajouter »</b> — c'est fait, icône verte sur ton écran</li></ol>"
+    : "<p>Tu n'es pas dans Safari : l'installation iPhone se fait seulement depuis Safari. " +
+      "Copie le lien, colle-le dans <b>Safari</b>, puis Partager → « Sur l'écran d'accueil » → Ajouter.</p>" +
+      "<p style='margin-top:8px;font-weight:700;color:var(--texte)'>https://trippers167.github.io/SCARLETT/</p>";
+  b.innerHTML = "<h2>📱 Installe SCARLETT sur ton iPhone</h2>" +
+    "<p>Gratuit, 10 secondes, aucun compte. En plein écran, comme une vraie app.</p>" + etapes +
+    "<div class='actions'>" +
+    ((safari && !dansApp) ? "" : "<button class='btn btn-accent' id='btnCopierLienIos' type='button'>Copier le lien</button>") +
+    "<button class='btn btn-fantome' id='btnFermerIos' type='button'>Plus tard</button></div>" +
+    "<p class='aide'>Honnêtement : sur iPhone, les alertes sonnent et s'affichent app ouverte; les notifications app fermée arrivent à l'étape suivante. En urgence, appelle toujours le 911.</p>";
+  b.className = "banniere-ios visible";
+  $("btnFermerIos").addEventListener("click", function(){
+    b.className = "banniere-ios"; b.innerHTML = "";
+    try{ localStorage.setItem("scarlett-ios-banniere-fermee","1"); }catch(e){}
+  });
+  var bc = $("btnCopierLienIos");
+  if(bc) bc.addEventListener("click", function(){
+    var lien = "https://trippers167.github.io/SCARLETT/";
+    function ok(){ bc.textContent = "Lien copié ✓ colle-le dans Safari"; }
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(lien).then(ok, function(){ bc.textContent = lien; });
+    else bc.textContent = lien;
+  });
+}
+
 /* ---------- Initialisation ---------- */
 function init(){
   initPwa();
+  initBanniereIos();
   initCarte();
   initTypes();
   initEclair();

@@ -1,0 +1,2234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#04120c">
+<meta name="description" content="SCARLETT — le Waze de la sécurité entre femmes : carte vivante, alertes devant toi en marchant, itinéraire le plus sûr, SOS de proximité. Anonyme, gratuit pour la sécurité de base.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SCARLETT">
+<title>SCARLETT — le Waze de la sécurité entre femmes</title>
+<link rel="icon" id="favicon" href="data:,">
+<link rel="apple-touch-icon" id="appleIcon" href="data:,">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --nuit:#04120c; --nuit2:#071d13; --carte:#0a2418; --carte2:#0e3220;
+  --ligne:rgba(16,185,129,.34); --ligne2:rgba(110,231,183,.16);
+  --accent:#059669; --accent2:#6ee7b7; --texte:#ecfdf5; --doux:#b7d8c6; --faible:#86a895;
+  --vert:#3ddc97; --rouge:#ff4d5e; --rouge2:#c81e2b; --orange:#ffb020; --bleu:#5aa9ff;
+  --rayon:18px; --ombre:0 18px 40px rgba(2,6,24,.55);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(1100px 520px at 85% -120px,rgba(16,185,129,.22),transparent 60%),
+  radial-gradient(900px 600px at -15% 10%,rgba(6,95,70,.28),transparent 60%),
+  linear-gradient(180deg,var(--nuit) 0%,#061a10 55%,#04120c 100%);
+  color:var(--texte);font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+h1,h2,h3{font-family:"Lora",Georgia,serif;font-weight:600;line-height:1.18;margin:0}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button,input,select,textarea,a.btn{min-height:44px}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px;border-radius:8px}
+.enveloppe{max-width:1120px;margin:0 auto;padding:0 16px}
+/* ---------- En-tête ---------- */
+header{padding:22px 0 6px}
+.marque{display:flex;align-items:center;gap:14px}
+.logo{width:54px;height:54px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#064e3b,#04120c);border:1px solid var(--ligne);box-shadow:var(--ombre)}
+.logo svg{width:32px;height:32px}
+.marque h1{font-family:"Outfit",system-ui,sans-serif;font-size:clamp(1.75rem,5.4vw,2.55rem);font-weight:800;letter-spacing:.14em}
+.marque h1 .accent{color:var(--accent2)}
+.slogan{color:var(--doux);font-size:.98rem;margin-top:2px}
+.etat-reseau{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.puce{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;
+  background:rgba(10,44,30,.88);border:1px solid var(--ligne2);font-size:.9rem;color:var(--doux)}
+.puce strong{color:var(--texte)}
+.point{width:10px;height:10px;border-radius:50%;background:var(--faible);flex:0 0 auto}
+.point.ok{background:var(--vert);box-shadow:0 0 0 4px rgba(61,220,151,.18)}
+.point.attente{background:var(--orange);box-shadow:0 0 0 4px rgba(255,176,32,.16)}
+.point.ko{background:var(--rouge);box-shadow:0 0 0 4px rgba(255,77,94,.16)}
+nav.ancres{display:flex;flex-wrap:wrap;gap:8px;padding:16px 2px 4px}
+nav.ancres a{color:var(--doux);text-decoration:none;padding:10px 15px;border-radius:999px;
+  border:1px solid var(--ligne2);background:rgba(8,36,24,.78);font-weight:600;font-size:.93rem}
+nav.ancres a:hover{color:var(--accent2);border-color:var(--ligne)}
+/* ---------- Sections ---------- */
+section{margin-top:26px}
+.carte{background:linear-gradient(165deg,var(--carte2),var(--carte));border:1px solid var(--ligne2);
+  border-radius:var(--rayon);padding:20px;box-shadow:var(--ombre)}
+.carte h2{font-size:1.45rem;margin-bottom:6px}
+.carte h2 .accent{color:var(--accent2)}
+.sous{color:var(--doux);font-size:.96rem}
+.grille-2{display:grid;grid-template-columns:1fr;gap:18px}
+@media(min-width:900px){.grille-2{grid-template-columns:1.55fr 1fr;align-items:start}}
+/* ---------- Position ---------- */
+.position-barre{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:14px;
+  padding:12px 18px;font-weight:700;font-size:1rem;border:1px solid transparent;text-decoration:none;
+  transition:transform .12s ease,filter .12s ease}
+.btn:active{transform:scale(.98)}
+.btn-accent{background:linear-gradient(160deg,#34d399,var(--accent));color:#022c22}
+.btn-accent:hover{filter:brightness(1.06)}
+.btn-fantome{background:rgba(8,36,24,.82);border-color:var(--ligne2);color:var(--texte)}
+.btn-fantome:hover{border-color:var(--ligne);color:var(--accent2)}
+.btn-vert{background:linear-gradient(160deg,#54e8ab,#22b978);color:#03240f}
+.btn-rouge{background:linear-gradient(160deg,#ff6473,var(--rouge2));color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type="text"],input[type="tel"],input[type="email"],textarea{
+  background:#061a10;border:1px solid var(--ligne2);border-radius:14px;padding:12px 14px;width:100%}
+select{width:auto;flex:1 1 170px}
+label{font-weight:600;font-size:.93rem;color:var(--doux);display:block;margin-bottom:6px}
+.note-position{font-size:.9rem;color:var(--doux);margin-top:10px}
+.note-position strong{color:var(--accent2)}
+/* ---------- Carte ---------- */
+#carte{height:min(56vh,480px);min-height:320px;border-radius:16px;border:1px solid var(--ligne2);
+  background:#061a10;z-index:0}
+#carte .leaflet-tile{filter:invert(90%) hue-rotate(185deg) brightness(.82) contrast(.92) saturate(.55)}
+.leaflet-container{font-family:inherit;background:#061a10}
+.leaflet-popup-content-wrapper{background:#0e3220;color:var(--texte);border-radius:12px}
+.leaflet-popup-tip{background:#0e3220}
+.leaflet-popup-content{font-size:.92rem;line-height:1.45}
+.leaflet-bar a{background:#0e3220;color:var(--texte);border-color:var(--ligne2)}
+.leaflet-control-attribution{background:rgba(4,18,12,.86)!important;color:var(--faible)!important;font-size:10px!important}
+.leaflet-control-attribution a{color:var(--doux)!important}
+.marqueur{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);
+  display:grid;place-items:center;border:2px solid rgba(255,255,255,.85);box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.marqueur span{transform:rotate(45deg);font-size:14px;font-weight:800;color:#04120c;line-height:1}
+.marqueur.sure{background:var(--vert)} .marqueur.foule{background:var(--bleu)}
+.marqueur.eclairage{background:var(--orange)} .marqueur.eviter{background:#ff8a3d}
+.marqueur.harcelement{background:var(--rouge)} .marqueur.harcelement span{color:#fff}
+.moi{width:20px;height:20px;border-radius:50%;background:var(--accent2);border:3px solid #fff;
+  box-shadow:0 0 0 8px rgba(16,185,129,.34),0 4px 12px rgba(0,0,0,.5)}
+.sos-marqueur{width:34px;height:34px;border-radius:50%;background:var(--rouge2);border:3px solid #fff;
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;
+  box-shadow:0 0 0 10px rgba(255,77,94,.35);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(255,77,94,.12)}}
+@media(prefers-reduced-motion:reduce){.sos-marqueur{animation:none}html{scroll-behavior:auto}}
+.bandeau{display:none;margin-top:12px;padding:13px 16px;border-radius:14px;font-size:.95rem;
+  background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.45);color:#ffd98a}
+.bandeau.visible{display:block}
+.legende{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:14px;font-size:.88rem;color:var(--doux)}
+.legende i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+/* ---------- Score ---------- */
+.score-anneau{display:flex;align-items:center;gap:18px;margin:14px 0 6px}
+.anneau{width:104px;height:104px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--accent) calc(var(--p,0)*1%),rgba(110,231,183,.15) 0)}
+.anneau>div{width:82px;height:82px;border-radius:50%;background:var(--nuit2);display:grid;place-items:center;text-align:center}
+.anneau b{font-size:1.55rem;line-height:1}
+.anneau small{color:var(--faible);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+.score-texte{color:var(--doux);font-size:.95rem}
+.score-texte strong{color:var(--texte);font-size:1.05rem}
+/* ---------- Liste signalements ---------- */
+ul.signalements{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+ul.signalements li{display:flex;gap:12px;padding:13px 14px;border-radius:14px;
+  background:rgba(6,28,19,.78);border:1px solid var(--ligne2)}
+.pastille{width:38px;height:38px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;
+  font-weight:800;font-size:17px;color:#04120c}
+.pastille.sure{background:var(--vert)} .pastille.foule{background:var(--bleu)}
+.pastille.eclairage{background:var(--orange)} .pastille.eviter{background:#ff8a3d}
+.pastille.harcelement{background:var(--rouge);color:#fff}
+.sig-corps{min-width:0;flex:1}
+.sig-corps b{display:block}
+.sig-meta{color:var(--faible);font-size:.86rem}
+.sig-note{color:var(--doux);font-size:.93rem;overflow-wrap:anywhere}
+.vide{padding:22px 16px;text-align:center;border:1.5px dashed var(--ligne2);border-radius:14px;color:var(--doux)}
+.vide strong{display:block;color:var(--texte);font-family:"Lora",serif;font-size:1.1rem;margin-bottom:4px}
+/* ---------- Signaler ---------- */
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.type-btn{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;
+  padding:15px;border-radius:16px;background:rgba(6,28,19,.84);border:2px solid var(--ligne2);color:var(--texte)}
+.type-btn .pastille{width:34px;height:34px;font-size:15px}
+.type-btn b{font-size:1rem}
+.type-btn small{color:var(--faible);font-size:.83rem;line-height:1.35}
+.type-btn[aria-pressed="true"]{border-color:var(--accent);background:rgba(16,185,129,.13)}
+.champ{margin-bottom:14px}
+.aide{font-size:.87rem;color:var(--faible);margin-top:6px}
+.retour{display:none;margin-top:14px;padding:13px 16px;border-radius:14px;font-size:.95rem}
+.retour.ok{display:block;background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.45);color:#a7f3cf}
+.retour.erreur{display:block;background:rgba(255,77,94,.12);border:1px solid rgba(255,77,94,.5);color:#ffc2c9}
+.retour.info{display:block;background:rgba(90,169,255,.12);border:1px solid rgba(90,169,255,.45);color:#c4defe}
+/* ---------- Trajet ---------- */
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix button{padding:11px 16px;border-radius:999px;background:rgba(6,28,19,.88);
+  border:2px solid var(--ligne2);color:var(--doux);font-weight:700}
+.choix button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent2);background:rgba(16,185,129,.13)}
+.compte{font-size:clamp(2.6rem,10vw,3.6rem);font-weight:800;letter-spacing:.02em;text-align:center;
+  font-variant-numeric:tabular-nums;margin:8px 0 2px}
+.compte-label{text-align:center;color:var(--doux);font-size:.93rem}
+.barre-progres{height:10px;border-radius:99px;background:rgba(110,231,183,.15);overflow:hidden;margin:16px 0}
+.barre-progres i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  border-radius:99px;transition:width 1s linear}
+.barre-progres.urgent i{background:linear-gradient(90deg,#ff8a3d,var(--rouge))}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.actions .btn{flex:1 1 180px}
+.cache{display:none!important}
+/* ---------- Cercle ---------- */
+ul.cercle{list-style:none;margin:14px 0;padding:0;display:grid;gap:10px}
+ul.cercle li{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;
+  background:rgba(6,28,19,.78);border:1px solid var(--ligne2)}
+.avatar{width:42px;height:42px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(150deg,#065f46,#0a2418);border:1px solid var(--ligne);color:var(--accent2);font-weight:800}
+.cercle-corps{flex:1;min-width:0}
+.cercle-corps b{display:block;overflow-wrap:anywhere}
+.cercle-corps span{color:var(--faible);font-size:.88rem}
+.cercle-actions{display:flex;gap:6px}
+.icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;text-decoration:none;
+  background:rgba(10,44,30,.92);border:1px solid var(--ligne2);color:var(--texte);font-size:17px}
+.icon-btn:hover{border-color:var(--ligne);color:var(--accent2)}
+.message-pret{background:#061a10;border:1px solid var(--ligne2);border-radius:14px;padding:14px;
+  color:var(--doux);font-size:.94rem;overflow-wrap:anywhere;white-space:pre-wrap}
+/* ---------- Divers ---------- */
+.prix{font-size:2.2rem;font-weight:800;color:var(--accent2)}
+.prix small{font-size:1rem;color:var(--doux);font-weight:600}
+ul.coches{list-style:none;margin:14px 0;padding:0;display:grid;gap:9px;color:var(--doux)}
+ul.coches li{padding-left:30px;position:relative}
+ul.coches li::before{content:"✓";position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(16,185,129,.18);color:var(--accent2);font-size:.8rem;font-weight:800}
+.etapes{margin:12px 0;padding-left:22px;color:var(--doux);display:grid;gap:8px}
+.etapes b{color:var(--texte)}
+details{border:1px solid var(--ligne2);border-radius:14px;padding:4px 16px;background:rgba(6,28,19,.66)}
+details+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px;display:flex;align-items:center}
+details p,details ul{color:var(--doux);padding-bottom:14px}
+details ul{margin:0;padding-left:20px}
+footer{margin:38px 0 10px;color:var(--faible);font-size:.9rem;text-align:center}
+footer .accent{color:var(--accent2)}
+
+/* ---------- Couche Waze : marche, éclair, itinéraire, points ---------- */
+.banniere-alerte{display:none;margin-top:20px;border-radius:var(--rayon);padding:18px 20px;
+  box-shadow:var(--ombre);border:2px solid}
+.banniere-alerte.visible{display:block}
+.banniere-alerte.danger{background:linear-gradient(160deg,#4a0e18,#2a0812);border-color:var(--rouge);color:#ffd7db}
+.banniere-alerte.prudence{background:linear-gradient(160deg,#3d2a08,#241a06);border-color:var(--orange);color:#ffe9bd}
+.banniere-alerte.positive{background:linear-gradient(160deg,#0a3d28,#062418);border-color:var(--vert);color:#c9f7df}
+.banniere-alerte h2{font-size:1.35rem;margin-bottom:4px}
+.banniere-alerte p{opacity:.92}
+.eclair{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:16px 0}
+.eclair button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 8px;
+  border-radius:18px;background:rgba(6,28,19,.88);border:2px solid var(--ligne2);color:var(--texte);
+  font-weight:800;font-size:.95rem;min-height:104px}
+.eclair button:active{transform:scale(.96);border-color:var(--accent)}
+.eclair .pastille{width:46px;height:46px;font-size:21px;border-radius:50%}
+.etat-marche{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sig-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.sig-actions button{padding:8px 12px;border-radius:999px;font-size:.85rem;font-weight:700;
+  background:rgba(10,44,30,.92);border:1px solid var(--ligne2);color:var(--doux);min-height:38px}
+.sig-actions button:hover{color:var(--accent2);border-color:var(--ligne)}
+.sig-actions button[disabled]{opacity:.5;cursor:default}
+.points-entete{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.points-nombre{font-size:2.6rem;font-weight:800;color:var(--accent2);line-height:1}
+.niveau-badge{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:800;
+  background:rgba(16,185,129,.16);border:1px solid var(--ligne);color:var(--accent2)}
+ul.classement{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+ul.classement li{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:12px;
+  background:rgba(6,28,19,.78);border:1px solid var(--ligne2);color:var(--doux)}
+ul.classement li.moi-ligne{border-color:var(--accent);color:var(--texte);font-weight:700}
+.route-resultat{margin-top:16px;display:grid;gap:12px}
+.route-carte{padding:16px;border-radius:16px;background:rgba(6,28,19,.82);border:2px solid var(--ligne2)}
+.route-carte.recommande{border-color:var(--accent)}
+.route-carte h3{font-size:1.12rem;margin-bottom:5px}
+.route-carte p{color:var(--doux);font-size:.94rem}
+.route-carte .avert{color:#ffd98a}
+.interrupteur{display:flex;align-items:center;gap:12px;cursor:pointer;color:var(--texte);font-weight:600}
+.interrupteur input{width:24px;height:24px;accent-color:var(--accent)}
+/* ---------- Barre SOS fixe ---------- */
+.barre-sos{position:fixed;left:0;right:0;bottom:0;z-index:900;
+  padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:linear-gradient(180deg,rgba(4,18,12,0),rgba(4,18,12,.95) 32%)}
+.barre-sos-interieur{max-width:1120px;margin:0 auto;display:flex;gap:12px}
+.btn-sos{flex:1.5;display:flex;align-items:center;justify-content:center;gap:11px;border:none;border-radius:18px;
+  padding:17px;font-size:1.22rem;font-weight:800;letter-spacing:.04em;color:#fff;
+  background:linear-gradient(160deg,#ff5b6a,var(--rouge2));box-shadow:0 14px 34px rgba(200,30,43,.45)}
+.btn-sos small{display:block;font-size:.72rem;font-weight:600;letter-spacing:.02em;opacity:.92}
+.btn-911{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border-radius:18px;padding:12px;text-decoration:none;font-weight:800;font-size:1.22rem;color:var(--rouge);
+  background:rgba(8,36,24,.97);border:2px solid var(--rouge)}
+.btn-911 small{font-size:.72rem;color:var(--doux);font-weight:600}
+/* ---------- Alerte SOS entrant / actif ---------- */
+.alerte-sos{display:none;margin-top:20px;border-radius:var(--rayon);padding:20px;
+  background:linear-gradient(160deg,#4a0e18,#2a0812);border:2px solid var(--rouge);box-shadow:0 18px 44px rgba(200,30,43,.4)}
+.alerte-sos.visible{display:block}
+.alerte-sos h2{color:#ffd7db;font-size:1.5rem}
+.alerte-sos p{color:#f3c3c9;margin-top:6px}
+.alerte-sos .actions .btn{flex:1 1 150px}
+/* ---------- Modale ---------- */
+.voile{display:none;position:fixed;inset:0;z-index:1000;background:rgba(2,10,7,.80);
+  backdrop-filter:blur(4px);padding:16px;overflow-y:auto}
+.voile.visible{display:grid;place-items:center}
+.modale{width:min(520px,100%);background:linear-gradient(165deg,var(--carte2),var(--carte));
+  border:1px solid var(--ligne);border-radius:22px;padding:24px;box-shadow:var(--ombre)}
+.modale h2{font-size:1.55rem;margin-bottom:8px}
+.modale .sous{margin-bottom:16px}
+@media(max-width:560px){
+  .carte{padding:17px}
+  .position-barre .btn{flex:1 1 100%}
+  select{flex:1 1 100%}
+  .score-anneau{gap:14px}
+  .anneau{width:92px;height:92px}.anneau>div{width:72px;height:72px}
+}
+</style>
+</head>
+<body>
+<div class="enveloppe">
+  <header>
+    <div class="marque">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M24 4l14 5v11c0 10-6 18-14 24C16 38 10 30 10 20V9l14-5z" stroke="#10b981" stroke-width="3" stroke-linejoin="round"/><path d="M17 24l5 5 9-11" stroke="#6ee7b7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <h1>SCAR<span class="accent">LETT</span></h1>
+        <p class="slogan">Le Waze de la sécurité entre femmes — la ville, veillée par celles qui y marchent.</p>
+      </div>
+    </div>
+    <div class="etat-reseau" aria-live="polite">
+      <span class="puce"><span class="point attente" id="pointReseau"></span><span id="texteReseau">Connexion au réseau…</span></span>
+      <span class="puce" id="puceGardiennes">Utilisatrices SCARLETT actives : <strong>—</strong></span>
+      <span class="puce" id="pucePosition">Position : <strong>à confirmer</strong></span>
+    </div>
+    <nav class="ancres" aria-label="Sections">
+      <a href="#carte-section">Carte</a><a href="#marche">Je marche</a><a href="#itineraire">Itinéraire sûr</a><a href="#points">Mes points</a><a href="#signaler">Signaler</a><a href="#trajet">Trajet accompagné</a>
+      <a href="#cercle">Mon cercle</a><a href="#installer">Installer l'app</a><a href="#premium">SCARLETT Premium</a>
+      <a href="#confidentialite">Confidentialité</a>
+    </nav>
+  </header>
+
+  <div class="banniere-alerte" id="banniereMarche" role="alert" aria-live="assertive"></div>
+  <div class="alerte-sos" id="alerteSosEntrant" role="alert" aria-live="assertive"></div>
+  <div class="alerte-sos" id="panneauSosActif" role="status"></div>
+
+  <section id="carte-section" aria-labelledby="titre-carte">
+    <div class="grille-2">
+      <div class="carte">
+        <h2 id="titre-carte">La carte <span class="accent">vivante</span></h2>
+        <p class="sous">Signalements anonymes des utilisatrices SCARLETT autour de toi, en temps réel. Positions arrondies à environ 100 m, signalements valables 6 h.</p>
+        <div style="height:14px"></div>
+        <div class="position-barre">
+          <button class="btn btn-accent" id="btnGeo" type="button">◎ Utiliser ma position</button>
+          <select id="choixVille" aria-label="Ou choisir une ville manuellement">
+            <option value="">Ou choisis ta ville…</option>
+          </select>
+        </div>
+        <div id="carte" role="application" aria-label="Carte des signalements de sécurité"></div>
+        <div class="bandeau" id="bandeauCarte">La carte n'a pas pu charger ses images (réseau ou bloqueur). Pas de panique : la liste des signalements proches, juste à côté, reste entièrement utilisable.</div>
+        <p class="note-position" id="notePosition">Touche <strong>« Utiliser ma position »</strong> pour centrer la carte sur toi, ou choisis ta ville. Ta position exacte n'est jamais publiée sur le réseau.</p>
+        <div class="legende" aria-label="Légende">
+          <span><i style="background:var(--vert)"></i>Zone sûre</span>
+          <span><i style="background:var(--bleu)"></i>Foule rassurante</span>
+          <span><i style="background:var(--orange)"></i>Éclairage faible</span>
+          <span><i style="background:#ff8a3d"></i>Zone à éviter</span>
+          <span><i style="background:var(--rouge)"></i>Harcèlement</span>
+          <span><i style="background:var(--accent2)"></i>Toi (approx.)</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="carte" aria-labelledby="titre-score">
+          <h2 id="titre-score">Score du <span class="accent">quartier</span></h2>
+          <div class="score-anneau">
+            <div class="anneau" id="anneauScore" style="--p:0"><div><div><b id="scoreValeur">—</b><br><small>sur 100</small></div></div></div>
+            <p class="score-texte" id="scoreTexte"><strong>Pas encore de signalement ici.</strong><br>Le score se calcule uniquement à partir des vrais signalements proches (rayon 1 km, 6 dernières heures). Sois la première à signaler ici.</p>
+          </div>
+          <p class="aide">Un score élevé veut dire « plusieurs utilisatrices SCARLETT se sentent bien ici récemment » — jamais une garantie. Fie-toi toujours à ton instinct.</p>
+        </div>
+
+        <div class="carte" style="margin-top:18px" aria-labelledby="titre-liste">
+          <h2 id="titre-liste">Signalements <span class="accent">proches</span></h2>
+          <p class="sous" id="listeSous">En attente de ta position pour trier par distance.</p>
+          <ul class="signalements" id="listeSignalements"></ul>
+          <div class="vide" id="listeVide">
+            <strong>Rien à signaler pour l'instant</strong>
+            Aucun signalement récent autour de toi. Si tu marches dans un coin qui te semble sûr — ou pas — dis-le aux autres en deux touches, ci-dessous.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="marche" aria-labelledby="titre-marche">
+    <div class="carte">
+      <h2 id="titre-marche">Mode <span class="accent">Je marche</span></h2>
+      <p class="sous">Comme Waze, mais pour ta sécurité : SCARLETT suit ta position pendant que tu marches et t'alerte <strong>devant toi</strong> — « Attention, harcèlement signalé à 200 m » — par bannière, vibration et voix. Alertes seulement quand l'app est ouverte, pour cette version.</p>
+      <div class="actions">
+        <button class="btn btn-vert" id="btnMarche" type="button">▶ Je marche</button>
+        <label class="interrupteur" style="flex:1 1 200px"><input type="checkbox" id="voixMarche" checked> Alertes vocales</label>
+      </div>
+      <div class="etat-marche" aria-live="polite">
+        <span class="puce" id="puceMarche">Marche guidée : <strong>arrêtée</strong></span>
+        <span class="puce" id="puceCap">Direction : <strong>—</strong></span>
+      </div>
+      <h3 style="margin-top:20px;font-size:1.15rem">Signalement éclair — un tap, c'est envoyé</h3>
+      <p class="sous">En marchant, sans t'arrêter : touche une icône, le signalement part de ta position (arrondie à ~100 m) et tu gagnes 10 points de gardienne.</p>
+      <div class="eclair" id="signalementEclair" role="group" aria-label="Signalement éclair en un tap"></div>
+      <div class="retour" id="retourMarche" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="itineraire" aria-labelledby="titre-itineraire">
+    <div class="carte">
+      <h2 id="titre-itineraire">L'itinéraire <span class="accent">le plus sûr</span></h2>
+      <p class="sous">Pas le plus court : le plus sûr, selon les vrais signalements des utilisatrices SCARLETT le long du parcours. Sans signalement sur le trajet, SCARLETT dit « inconnu » — jamais « sûr » sans données.</p>
+      <div class="champ" style="margin-top:16px">
+        <label for="destination">Où vas-tu ? (adresse, lieu, station…)</label>
+        <input type="text" id="destination" maxlength="120" placeholder="Ex. : station Berri-UQAM, Montréal">
+      </div>
+      <div class="actions">
+        <button class="btn btn-accent" id="btnItineraire" type="button">Calculer l'itinéraire le plus sûr</button>
+        <button class="btn btn-fantome" id="btnDestinationCarte" type="button">📍 Choisir sur la carte</button>
+      </div>
+      <p class="aide" id="aideDestination">Ton point de départ : ta position actuelle (GPS ou ville choisie). L'adresse cherchée est envoyée au service de cartes OpenStreetMap pour la localiser.</p>
+      <div class="route-resultat" id="resultatItineraire" aria-live="polite"></div>
+      <div class="retour" id="retourItineraire" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="points" aria-labelledby="titre-points">
+    <div class="grille-2">
+      <div class="carte">
+        <h2 id="titre-points">Mes points de <span class="accent">gardienne</span></h2>
+        <div class="points-entete" style="margin-top:14px">
+          <div><div class="points-nombre" id="pointsNombre">0</div><small style="color:var(--faible)">points, sur cet appareil</small></div>
+          <div>
+            <span class="niveau-badge" id="niveauBadge">Nouvelle</span>
+            <p class="sous" id="niveauSuivant" style="margin-top:8px"></p>
+            <p class="sous" id="mercisRecus" style="margin-top:4px"></p>
+          </div>
+        </div>
+        <div class="barre-progres" id="barreNiveau" style="margin-top:16px"><i></i></div>
+        <ul class="coches">
+          <li>Signaler : <strong>+10 points</strong></li>
+          <li>Confirmer « toujours là / plus là » : <strong>+2 points</strong></li>
+          <li>Recevoir un « Merci, ça m'aide » : <strong>+5 points</strong></li>
+        </ul>
+        <p class="aide">Niveaux : Nouvelle → Gardienne (50) → Protectrice (150) → Ange (400). Tes points restent sur ton appareil ; seul ton total anonyme voyage avec ta présence pour le classement de la zone.</p>
+      </div>
+      <div class="carte">
+        <h2>Classement de la <span class="accent">zone</span></h2>
+        <p class="sous" id="compteurZone">Active ta position pour voir les gardiennes actives autour de toi.</p>
+        <ul class="classement" id="classementZone"></ul>
+        <div class="vide" id="classementVide">
+          <strong>Personne d'autre pour l'instant</strong>
+          Le classement montre les utilisatrices SCARLETT actives à 2 km, anonymes. Invite tes amies : plus on est nombreuses, plus la carte protège.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="signaler" aria-labelledby="titre-signaler">
+    <div class="carte">
+      <h2 id="titre-signaler">Signaler en <span class="accent">deux touches</span></h2>
+      <p class="sous">Anonyme, sans compte. Ta position est arrondie à environ 100 m avant l'envoi et le signalement disparaît après 6 h. N'écris jamais d'information personnelle dans la note : le réseau transite par un canal public.</p>
+      <div class="types" id="typesSignalement" role="group" aria-label="Type de signalement"></div>
+      <div class="champ">
+        <label for="noteSignalement">Note courte (optionnel, 140 caractères max)</label>
+        <input type="text" id="noteSignalement" maxlength="140" placeholder="Ex. : rue bien éclairée, beaucoup de monde près du métro">
+      </div>
+      <button class="btn btn-accent" id="btnPublier" type="button" style="width:100%">Publier le signalement anonymement</button>
+      <div class="retour" id="retourSignalement" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="trajet" aria-labelledby="titre-trajet">
+    <div class="grille-2">
+      <div class="carte">
+        <h2 id="titre-trajet">Trajet <span class="accent">accompagné</span></h2>
+        <p class="sous">« Je rentre à pied. » SCARLETT te demande régulièrement si tu vas bien. Si tu ne réponds pas à temps, une alerte part aux utilisatrices SCARLETT proches et un message prêt à envoyer attend ton cercle de confiance.</p>
+        <div id="trajetConfig">
+          <div class="champ" style="margin-top:16px">
+            <label>Durée estimée du trajet</label>
+            <div class="choix" id="choixDuree" role="group" aria-label="Durée du trajet"></div>
+          </div>
+          <div class="champ">
+            <label>Me demander « tu vas bien ? » toutes les</label>
+            <div class="choix" id="choixIntervalle" role="group" aria-label="Intervalle de check-in"></div>
+          </div>
+          <div class="champ">
+            <label for="trajetNote">Destination ou repère (optionnel, reste sur ton appareil sauf en cas d'alerte)</label>
+            <input type="text" id="trajetNote" maxlength="80" placeholder="Ex. : retour du métro Berri, vers la rue Sainte-Catherine">
+          </div>
+          <button class="btn btn-accent" id="btnDemarrerTrajet" type="button" style="width:100%">Commencer mon trajet accompagné</button>
+          <p class="aide">Limite honnête de cette version : l'app doit rester ouverte (écran allumé ou en arrière-plan récent) pour les check-ins. Les notifications push app fermée arrivent à l'étape suivante.</p>
+        </div>
+        <div id="trajetActif" class="cache">
+          <p class="compte" id="compteTrajet">--:--</p>
+          <p class="compte-label" id="compteLabel">avant le prochain check-in</p>
+          <div class="barre-progres" id="barreTrajet"><i></i></div>
+          <p class="sous" id="trajetEtat" style="text-align:center"></p>
+          <div class="actions">
+            <button class="btn btn-vert" id="btnJeVaisBien" type="button">✓ Je vais bien</button>
+            <button class="btn btn-fantome" id="btnArrivee" type="button">Je suis arrivée</button>
+          </div>
+          <div id="trajetAlerteZone"></div>
+        </div>
+        <div class="retour" id="retourTrajet" aria-live="polite"></div>
+      </div>
+
+      <div class="carte" id="cercle" aria-labelledby="titre-cercle">
+        <h2 id="titre-cercle">Mon cercle de <span class="accent">confiance</span></h2>
+        <p class="sous">Tes personnes à prévenir. Elles restent <strong>sur ton appareil seulement</strong> — jamais envoyées au réseau. En cas d'alerte, tu leur envoies le message prêt en une touche (SMS ou appel).</p>
+        <ul class="cercle" id="listeCercle"></ul>
+        <div class="vide" id="cercleVide">
+          <strong>Ton cercle est vide</strong>
+          Ajoute une amie, une sœur, ta mère… quelqu'un qui répond vite, le soir.
+        </div>
+        <form id="formCercle" style="margin-top:16px">
+          <div class="champ">
+            <label for="cercleNom">Prénom ou surnom</label>
+            <input type="text" id="cercleNom" maxlength="40" placeholder="Ex. : Sarah" autocomplete="off">
+          </div>
+          <div class="champ">
+            <label for="cercleTel">Numéro de téléphone</label>
+            <input type="tel" id="cercleTel" maxlength="24" placeholder="Ex. : 514 555-1234" autocomplete="off">
+          </div>
+          <button class="btn btn-fantome" type="submit" style="width:100%">Ajouter à mon cercle</button>
+        </form>
+        <div style="height:18px"></div>
+        <label>Message d'alerte prêt à envoyer</label>
+        <div class="message-pret" id="messagePret"></div>
+        <div class="actions">
+          <button class="btn btn-fantome" id="btnCopierMessage" type="button">Copier le message</button>
+        </div>
+        <div class="retour" id="retourCercle" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="installer" aria-labelledby="titre-installer">
+    <div class="grille-2">
+      <div class="carte">
+        <h2 id="titre-installer">Installer <span class="accent">l'app</span></h2>
+        <p class="sous">Un seul lien public pour toutes les utilisatrices. Ajoute SCARLETT à ton écran d'accueil : elle s'ouvre en plein écran, comme une vraie app, et reste à une touche de main le soir.</p>
+        <div class="actions">
+          <button class="btn btn-accent cache" id="btnInstaller" type="button">Installer SCARLETT</button>
+        </div>
+        <h3 style="margin-top:18px;font-size:1.12rem">Android (Chrome)</h3>
+        <ol class="etapes">
+          <li>Ouvre ce lien dans <b>Chrome</b>.</li>
+          <li>Touche le menu <b>⋮</b> en haut à droite.</li>
+          <li>Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</li>
+          <li>Confirme : l'icône verte apparaît sur ton écran d'accueil.</li>
+        </ol>
+        <h3 style="margin-top:14px;font-size:1.12rem">iPhone (Safari)</h3>
+        <ol class="etapes">
+          <li>Ouvre ce lien dans <b>Safari</b>.</li>
+          <li>Touche le bouton <b>Partager</b> (le carré avec une flèche).</li>
+          <li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b>.</li>
+          <li>Touche <b>« Ajouter »</b> : l'app s'ouvre ensuite en plein écran.</li>
+        </ol>
+        <p class="aide">Honnêtement : cette version en un seul fichier ne peut pas encore envoyer de notifications push quand l'app est complètement fermée — un SOS n'alerte que les utilisatrices SCARLETT dont l'app est actuellement ouverte — l'installation seule ne suffit pas. Les vraies notifications push sont l'étape suivante du projet.</p>
+      </div>
+
+      <div class="carte" id="premium" aria-labelledby="titre-premium">
+        <h2 id="titre-premium">SCARLETT Premium <span class="accent">bientôt</span></h2>
+        <p class="prix">4,99 $ CA <small>/ mois — bientôt</small></p>
+        <p class="sous" style="margin-top:6px">La sécurité de base reste <strong>gratuite pour toujours</strong> : carte, signalements, alertes de marche, itinéraire le plus sûr, SOS et trajet accompagné. SCARLETT Premium ajoutera du confort, jamais un paywall sur ta sécurité : tous les SOS, tous les rayons (500 m, 1 km, 2 km) et toutes les alertes resteront gratuits.</p>
+        <ul class="coches">
+          <li>Confort : thèmes, raccourcis et trajets favoris</li>
+          <li>Historique de sécurité de tes quartiers</li>
+          <li>Cercle de confiance élargi et trajets illimités</li>
+          <li>Alertes personnalisées et trajets favoris guidés</li>
+        </ul>
+        <form id="formAttente">
+          <div class="champ">
+            <label for="attenteCourriel">Être prévenue au lancement</label>
+            <input type="email" id="attenteCourriel" placeholder="ton@courriel.ca" autocomplete="email">
+            <p class="aide">Pour l'instant, ton inscription est gardée sur cet appareil seulement — aucun paiement n'est possible ni demandé aujourd'hui.</p>
+          </div>
+          <button class="btn btn-accent" type="submit" style="width:100%">Je veux être prévenue</button>
+        </form>
+        <div class="retour" id="retourAttente" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="confidentialite" aria-labelledby="titre-conf">
+    <div class="carte">
+      <h2 id="titre-conf">Confidentialité, <span class="accent">en clair</span></h2>
+      <p class="sous" style="margin-bottom:16px">SCARLETT est pensé pour protéger, pas pour surveiller. Voici exactement ce qui se passe avec tes informations.</p>
+      <details open>
+        <summary>Anonyme par défaut, aucun compte</summary>
+        <p>Pas d'inscription, pas de mot de passe, pas de nom obligatoire. Chaque ouverture de l'app crée un identifiant aléatoire temporaire. Ton prénom, si tu l'ajoutes ci-dessous, reste sur ton appareil et ne sert qu'à signer ton message d'alerte.</p>
+      </details>
+      <details>
+        <summary>Positions : toujours arrondies sur le réseau</summary>
+        <ul>
+          <li><strong>Signalements et présence :</strong> position arrondie à environ 100 m (3 décimales), jamais ton adresse exacte.</li>
+          <li><strong>SOS et alerte de trajet :</strong> position arrondie à environ 100 m, affichée seulement aux utilisatrices SCARLETT dans le rayon choisi, et effacée quand tu touches « Je suis en sécurité » (ou « Je vais bien »). Le canal temps réel est public : l'alerte y transite chiffrée pour les utilisatrices SCARLETT de ta zone, et ta position exacte n'y transite jamais.</li>
+          <li><strong>Ton cercle de confiance :</strong> le SMS d'alerte, lui, contient ta position exacte — il part de ton téléphone vers tes proches, hors du réseau public.</li>
+          <li>Les signalements expirent après 6 h ; la présence des utilisatrices SCARLETT après 90 secondes sans signe de vie.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Comment le réseau fonctionne (et sa limite)</summary>
+        <p>Les messages transitent en temps réel par un canal public (MQTT) découpé en zones géographiques : seules les utilisatrices SCARLETT de ta zone et des zones voisines reçoivent tes signalements, et un SOS n'est affiché qu'aux utilisatrices SCARLETT dans le rayon choisi. Comme le canal est public, ne mets jamais d'information personnelle dans une note. Le SOS de SCARLETT <strong>ne remplace pas le 911</strong> : en danger immédiat, appelle le 911 d'abord.</p>
+      </details>
+      <details>
+        <summary>Ce qui reste sur ton appareil</summary>
+        <p>Ton cercle de confiance, ton prénom optionnel, tes points de gardienne et ton inscription SCARLETT Premium sont gardés dans le stockage local de ton navigateur, sur cet appareil seulement. Ton total de points anonyme voyage avec ta présence (pour le classement de la zone), sans nom ni position exacte. Les confirmations « toujours là / plus là » et les « Merci » transitent anonymement sur le réseau, liés au signalement concerné. Tu peux tout effacer ici, en une touche.</p>
+      </details>
+      <div style="height:18px"></div>
+      <div class="champ">
+        <label for="monPrenom">Mon prénom (optionnel, reste sur l'appareil)</label>
+        <input type="text" id="monPrenom" maxlength="40" placeholder="Ex. : Léa" autocomplete="off">
+      </div>
+      <div class="champ">
+        <label style="display:flex;align-items:center;gap:12px;cursor:pointer;color:var(--texte)">
+          <input type="checkbox" id="presenceVisible" checked style="width:24px;height:24px;accent-color:var(--accent)">
+          Être visible comme utilisatrice SCARLETT active (position arrondie, anonyme)
+        </label>
+        <p class="aide">C'est ce qui permet aux autres de savoir qu'une utilisatrice SCARLETT est proche — et de recevoir ton SOS. Tu peux te mettre en pause à tout moment.</p>
+      </div>
+      <button class="btn btn-fantome" id="btnEffacer" type="button">Effacer mes données locales</button>
+      <div class="retour" id="retourConf" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer>
+    <p><span class="accent">SCARLETT</span> — fait pour que plus aucune fille ne rentre seule dans sa tête.<br>
+    En danger immédiat : <a href="tel:911" style="color:var(--rouge);font-weight:700">appelle le 911</a>. Le SOS de l'app complète les secours, il ne les remplace jamais.</p>
+  </footer>
+</div>
+
+<div class="barre-sos">
+  <div class="barre-sos-interieur">
+    <button class="btn-sos" id="btnSos" type="button" aria-haspopup="dialog">
+      <span>SOS<small>alerter les utilisatrices SCARLETT proches</small></span>
+    </button>
+    <a class="btn-911" href="tel:911">911<small>urgence · appeler</small></a>
+  </div>
+</div>
+
+<div class="voile" id="voileSos" role="dialog" aria-modal="true" aria-labelledby="titre-modale-sos">
+  <div class="modale">
+    <h2 id="titre-modale-sos">Envoyer un SOS ?</h2>
+    <p class="sous">Ton alerte et ta position <strong>arrondie à environ 100 m</strong> seront envoyées aux utilisatrices SCARLETT actives dans le rayon choisi, jusqu'à ce que tu touches « Je suis en sécurité ». L'alerte est chiffrée pour les utilisatrices SCARLETT de ta zone avant l'envoi sur le canal public, et ta position n'y est jamais exacte. En danger immédiat, appelle d'abord le <a href="tel:911" style="color:var(--rouge);font-weight:700">911</a>.</p>
+    <div class="champ">
+      <label>Rayon d'alerte</label>
+      <div class="choix" id="choixRayon" role="group" aria-label="Rayon du SOS"></div>
+    </div>
+    <p class="aide" id="sosPositionInfo"></p>
+    <div class="actions">
+      <button class="btn btn-rouge" id="btnConfirmerSos" type="button">Oui, envoyer le SOS</button>
+      <button class="btn btn-fantome" id="btnAnnulerSos" type="button">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   SCARLETT — version autonome un fichier (GitHub Pages)
+   Topics MQTT et clés locales historiques conservés pour compatibilité.
+   Temps réel : MQTT public EMQX (wss), topics par grille géo.
+   ange-gardien/v1/cell/{latCell}_{lngCell}          présence / SOS / trajet
+   ange-gardien/v1/cell/{latCell}_{lngCell}/r/{id}   signalement (retenu, expire 6 h)
+   ange-gardien/v1/cell/{latCell}_{lngCell}/sos/{id} SOS actif (retenu, effacé à la fermeture)
+   Couche Waze : .../r/{id}/v/{appareil} confirmation (retenue),
+   .../merci/{reportId}/{appareil} merci (retenu, dédupliqué à la réception).
+   Tout contenu reçu est non fiable : validé + échappé.
+   ============================================================ */
+var $ = function(id){ return document.getElementById(id); };
+function echapper(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function idAleatoire(){
+  var a = new Uint8Array(9);
+  (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a)
+    : a.forEach(function(_,i){ a[i] = Math.floor(Math.random()*256); });
+  return Array.prototype.map.call(a, function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+}
+function arrondir(v, dec){ var f = Math.pow(10, dec); return Math.round(v*f)/f; }
+function distanceM(lat1,lng1,lat2,lng2){
+  var R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function fmtDistance(m){
+  if(m == null || !isFinite(m)) return "";
+  return m < 950 ? Math.round(m/10)*10 + " m" : (m/1000).toFixed(1).replace(".",",") + " km";
+}
+function fmtTemps(ts){
+  var s = Math.max(0, Math.round((Date.now()-ts)/1000));
+  if(s < 60) return "à l'instant";
+  if(s < 3600) return "il y a " + Math.floor(s/60) + " min";
+  return "il y a " + Math.floor(s/3600) + " h " + ("0"+Math.floor(s%3600/60)).slice(-2);
+}
+function fmtRestant(ts){
+  var s = Math.max(0, Math.round((ts-Date.now())/1000));
+  if(s < 3600) return "expire dans " + Math.max(1,Math.round(s/60)) + " min";
+  return "expire dans " + Math.floor(s/3600) + " h " + ("0"+Math.floor(s%3600/60)).slice(-2);
+}
+function capDegres(lat1,lng1,lat2,lng2){
+  var y = Math.sin((lng2-lng1)*Math.PI/180) * Math.cos(lat2*Math.PI/180);
+  var x = Math.cos(lat1*Math.PI/180)*Math.sin(lat2*Math.PI/180) -
+          Math.sin(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.cos((lng2-lng1)*Math.PI/180);
+  return (Math.atan2(y,x)*180/Math.PI + 360) % 360;
+}
+function ecartCap(a,b){
+  var d = Math.abs(a-b) % 360;
+  return d > 180 ? 360-d : d;
+}
+function nomDirection(cap){
+  var noms = ["nord","nord-est","est","sud-est","sud","sud-ouest","ouest","nord-ouest"];
+  return noms[Math.round(cap/45) % 8];
+}
+/* Distance d'un point à un segment (projection locale, mètres). */
+function distanceSegmentM(pLat,pLng,aLat,aLng,bLat,bLng){
+  var kx = 111320 * Math.cos(pLat*Math.PI/180), ky = 110540;
+  var px = pLng*kx, py = pLat*ky, ax = aLng*kx, ay = aLat*ky, bx = bLng*kx, by = bLat*ky;
+  var dx = bx-ax, dy = by-ay, len2 = dx*dx + dy*dy;
+  var t = len2 ? Math.max(0, Math.min(1, ((px-ax)*dx + (py-ay)*dy)/len2)) : 0;
+  var cx = ax + t*dx, cy = ay + t*dy;
+  return Math.sqrt((px-cx)*(px-cx) + (py-cy)*(py-cy));
+}
+function distanceTrajetM(lat,lng,points){
+  if(!points || !points.length) return null;
+  if(points.length === 1) return distanceM(lat,lng,points[0][0],points[0][1]);
+  var min = Infinity;
+  for(var i=0;i<points.length-1;i++){
+    var d = distanceSegmentM(lat,lng,points[i][0],points[i][1],points[i+1][0],points[i+1][1]);
+    if(d < min) min = d;
+  }
+  return min;
+}
+function fmtCompte(ms){
+  var s = Math.max(0, Math.ceil(ms/1000));
+  return ("0"+Math.floor(s/60)).slice(-2) + ":" + ("0"+(s%60)).slice(-2);
+}
+
+/* ---------- Constantes ---------- */
+var TYPES = {
+  sure:        { label:"Zone sûre",          symbole:"✓", desc:"Je me sens bien ici",        poids: 2   },
+  foule:       { label:"Foule rassurante",   symbole:"◉", desc:"Du monde, des commerces ouverts", poids: 1.5 },
+  eclairage:   { label:"Éclairage faible",   symbole:"☾", desc:"Rue sombre, lampadaire brisé", poids:-1   },
+  eviter:      { label:"Zone à éviter",      symbole:"!", desc:"Ambiance lourde, je contourne", poids:-2  },
+  harcelement: { label:"Harcèlement",        symbole:"✕", desc:"Suivie, interpellée, insistance", poids:-3 }
+};
+var VILLES = [
+  ["Montréal",45.5017,-73.5673],["Québec",46.8139,-71.2080],["Laval",45.6066,-73.7124],
+  ["Longueuil",45.5312,-73.5185],["Gatineau",45.4765,-75.7013],["Sherbrooke",45.4042,-71.8929],
+  ["Trois-Rivières",46.3432,-72.5429],["Saguenay",48.4279,-71.0685],["Lévis",46.7382,-71.2465],
+  ["Ottawa",45.4215,-75.6972],["Toronto",43.6532,-79.3832]
+];
+var CELLULE = 0.05;               /* ~5,5 km en latitude */
+var EXPIRATION_SIGNALEMENT = 6*3600*1000;
+var EXPIRATION_PRESENCE = 90*1000;
+var BROKER = "wss://broker.emqx.io:8084/mqtt";
+
+/* ---------- État ---------- */
+var moi = {
+  id: idAleatoire(),
+  position: null,        /* {lat,lng,exacte:bool,ville:string|null} */
+  typeChoisi: null,
+  rayonSos: 1000,
+  sosActif: null,        /* {id, debut, rayon, accusees:Set} */
+  trajet: null
+};
+var signalements = new Map();  /* id -> report */
+var presences = new Map();     /* id -> {lat,lng,ts} */
+var sosRecus = new Map();      /* id -> sos (dans mon rayon) */
+var alertesTrajet = new Map(); /* id -> trip_alert */
+var client = null, connecte = false, cellulesAbonnees = [];
+var fileAttente = [];          /* publications en attente de connexion */
+
+/* ---------- Stockage local (appareil seulement) ---------- */
+var CLE = { cercle:"angeGardien.cercle", prenom:"angeGardien.prenom",
+            attente:"angeGardien.attente", presence:"angeGardien.presence",
+            appareil:"angeGardien.appareil", points:"angeGardien.points",
+            mesSignalements:"angeGardien.mesSignalements",
+            votes:"angeGardien.votes", mercis:"angeGardien.mercis",
+            mercisEnvoyes:"angeGardien.mercisEnvoyes" };
+function lireLocal(cle, defaut){
+  try{ var v = localStorage.getItem(cle); return v == null ? defaut : JSON.parse(v); }
+  catch(e){ return defaut; }
+}
+function ecrireLocal(cle, valeur){
+  try{ localStorage.setItem(cle, JSON.stringify(valeur)); }catch(e){}
+}
+var cercle = lireLocal(CLE.cercle, []);
+if(!Array.isArray(cercle)) cercle = [];
+
+/* ---------- Points de gardienne (appareil seulement) ---------- */
+var appareilId = lireLocal(CLE.appareil, null);
+if(!idValide(appareilId)){ appareilId = idAleatoire(); ecrireLocal(CLE.appareil, appareilId); }
+var pointsData = lireLocal(CLE.points, { total:0, mercis:0 });
+if(!pointsData || typeof pointsData.total !== "number") pointsData = { total:0, mercis:0 };
+if(typeof pointsData.mercis !== "number") pointsData.mercis = 0;
+var mesSignalements = new Set(lireLocal(CLE.mesSignalements, []));
+var mesVotes = lireLocal(CLE.votes, {});           /* reportId -> "toujours"|"plus" */
+if(!mesVotes || typeof mesVotes !== "object") mesVotes = {};
+var mercisRecusIds = new Set(lireLocal(CLE.mercis, []));
+var mercisEnvoyes = new Set(lireLocal(CLE.mercisEnvoyes, []));
+var NIVEAUX = [
+  { nom:"Nouvelle", seuil:0 }, { nom:"Gardienne", seuil:50 },
+  { nom:"Protectrice", seuil:150 }, { nom:"Ange", seuil:400 }
+];
+function niveauPour(total){
+  var actuel = NIVEAUX[0], suivant = null;
+  for(var i=0;i<NIVEAUX.length;i++){
+    if(total >= NIVEAUX[i].seuil) actuel = NIVEAUX[i];
+    else { suivant = NIVEAUX[i]; break; }
+  }
+  return { actuel:actuel, suivant:suivant };
+}
+function gagnerPoints(n, raison){
+  pointsData.total += n;
+  ecrireLocal(CLE.points, pointsData);
+  rafraichirPoints();
+  envoyerPresence();
+  return raison;
+}
+function rafraichirPoints(){
+  var n = niveauPour(pointsData.total);
+  $("pointsNombre").textContent = pointsData.total;
+  $("niveauBadge").textContent = n.actuel.nom;
+  $("mercisRecus").textContent = pointsData.mercis
+    ? "💚 " + pointsData.mercis + " merci" + (pointsData.mercis>1?"s":"") + " reçu" + (pointsData.mercis>1?"s":"") + " d'utilisatrices aidées."
+    : "Tes signalements peuvent recevoir des « Merci, ça m'aide » des utilisatrices proches.";
+  if(n.suivant){
+    var reste = n.suivant.seuil - pointsData.total;
+    $("niveauSuivant").textContent = "Plus que " + reste + " points pour devenir " + n.suivant.nom + ".";
+    var base = n.actuel.seuil, haut = n.suivant.seuil;
+    $("barreNiveau").querySelector("i").style.width =
+      Math.round((pointsData.total-base)/(haut-base)*100) + "%";
+  } else {
+    $("niveauSuivant").textContent = "Niveau maximum atteint. La ville te dit merci. 👼";
+    $("barreNiveau").querySelector("i").style.width = "100%";
+  }
+  rafraichirClassement();
+}
+function rafraichirClassement(){
+  var ul = $("classementZone");
+  if(!ul) return;
+  var limite = Date.now() - EXPIRATION_PRESENCE;
+  var lignes = [{ nom:"Toi", pts:pointsData.total, moi:true }];
+  var autres = 0;
+  presences.forEach(function(pr, id){
+    if(pr.ts < limite) return;
+    if(!moi.position) return;
+    if(distanceM(moi.position.lat,moi.position.lng,pr.lat,pr.lng) > 2000) return;
+    autres++;
+    lignes.push({ nom:"Gardienne anonyme", pts:pr.pts || 0, moi:false });
+  });
+  lignes.sort(function(a,b){ return b.pts - a.pts; });
+  ul.innerHTML = lignes.slice(0,10).map(function(l, i){
+    return "<li" + (l.moi ? " class='moi-ligne'" : "") + "><span>" + (i+1) + ". " +
+      echapper(l.nom) + " · " + niveauPour(l.pts).actuel.nom + "</span><strong>" + l.pts + " pts</strong></li>";
+  }).join("");
+  $("classementVide").style.display = autres ? "none" : "block";
+  var nbSig = signalementsTries().filter(function(x){
+    return x.distance != null && x.distance <= 2000;
+  }).length;
+  $("compteurZone").textContent = !moi.position
+    ? "Active ta position pour voir les gardiennes actives autour de toi."
+    : "À 2 km : " + autres + " autre" + (autres>1?"s":"") + " gardienne" + (autres>1?"s":"") +
+      " active" + (autres>1?"s":"") + " · " + nbSig + " signalement" + (nbSig>1?"s":"") + " récent" + (nbSig>1?"s":"") + ".";
+}
+
+/* ---------- Topics par grille ---------- */
+function celluleDe(lat,lng){
+  return Math.floor(lat/CELLULE) + "_" + Math.floor(lng/CELLULE);
+}
+function topicCellule(lat,lng){ return "ange-gardien/v1/cell/" + celluleDe(lat,lng); }
+function cellulesVoisines(lat,lng){
+  var la = Math.floor(lat/CELLULE), ln = Math.floor(lng/CELLULE), out = [];
+  for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++)
+    out.push("ange-gardien/v1/cell/" + (la+i) + "_" + (ln+j) + "/#");
+  return out;
+}
+
+/* ---------- MQTT ---------- */
+function majEtatReseau(etat, texte){
+  var p = $("pointReseau");
+  p.className = "point " + etat;
+  $("texteReseau").textContent = texte;
+}
+function publier(topic, objet, retenu){
+  var charge = objet == null ? "" : JSON.stringify(objet);
+  if(client && connecte){
+    client.publish(topic, charge, { qos:1, retain:!!retenu });
+    return true;
+  }
+  if(objet != null) fileAttente.push({topic:topic, charge:charge, retenu:!!retenu});
+  return false;
+}
+function abonnerCellules(){
+  if(!client || !connecte || !moi.position) return;
+  var voulues = cellulesVoisines(moi.position.lat, moi.position.lng);
+  var memes = voulues.length === cellulesAbonnees.length &&
+    voulues.every(function(t){ return cellulesAbonnees.indexOf(t) >= 0; });
+  if(memes) return;
+  cellulesAbonnees.forEach(function(t){ client.unsubscribe(t); });
+  cellulesAbonnees = voulues;
+  voulues.forEach(function(t){ client.subscribe(t, {qos:1}); });
+}
+function connecterMqtt(){
+  if(typeof mqtt === "undefined"){
+    majEtatReseau("ko", "Réseau temps réel indisponible (librairie bloquée) — mode local");
+    return;
+  }
+  majEtatReseau("attente", "Connexion au réseau SCARLETT…");
+  client = mqtt.connect(BROKER, {
+    clientId: "ange-gardien-" + moi.id,
+    clean: true, connectTimeout: 12000, reconnectPeriod: 4000
+  });
+  client.on("connect", function(){
+    connecte = true;
+    majEtatReseau("ok", "Réseau SCARLETT : connecté");
+    cellulesAbonnees = [];
+    abonnerCellules();
+    var enAttente = fileAttente; fileAttente = [];
+    enAttente.forEach(function(m){ client.publish(m.topic, m.charge, {qos:1, retain:m.retenu}); });
+    envoyerPresence();
+    if(moi.sosActif) diffuserSos();
+  });
+  client.on("reconnect", function(){ majEtatReseau("attente", "Reconnexion au réseau…"); });
+  client.on("offline", function(){
+    connecte = false;
+    majEtatReseau("ko", "Hors ligne — tes actions partiront à la reconnexion");
+  });
+  client.on("error", function(){
+    if(!connecte) majEtatReseau("ko", "Réseau injoignable pour l'instant — réessaie dans un moment");
+  });
+  client.on("message", function(topic, charge){
+    var texte = charge.toString();
+    if(!texte) return; /* effacement d'un message retenu */
+    var msg;
+    try{ msg = JSON.parse(texte); }catch(e){ return; }
+    recevoir(msg, topic);
+  });
+}
+
+/* ---------- Validation du contenu reçu (non fiable) ---------- */
+function nombreValide(v, min, max){ return typeof v === "number" && isFinite(v) && v >= min && v <= max; }
+function idValide(v){ return typeof v === "string" && /^[a-zA-Z0-9-]{4,64}$/.test(v); }
+function tsValide(v){ return typeof v === "number" && isFinite(v) && v <= Date.now()+5*60000 && v >= Date.now()-24*3600*1000; }
+
+function recevoir(msg, topic){
+  if(!msg || typeof msg !== "object" || !idValide(msg.id)) return;
+  if(msg.type === "sos_enc" || msg.type === "trip_alert_enc"){
+    recevoirChiffre(msg, topic);
+    return;
+  }
+  if(msg.de === moi.id && msg.type !== "sos_ack") return; /* mes propres échos */
+  switch(msg.type){
+    case "report": {
+      if(!TYPES[msg.categorie] || !nombreValide(msg.lat,-90,90) || !nombreValide(msg.lng,-180,180)) return;
+      if(!tsValide(msg.ts)) return;
+      var expire = typeof msg.expire === "number" ? msg.expire : msg.ts + EXPIRATION_SIGNALEMENT;
+      if(expire <= Date.now()){
+        /* Nettoyage du message retenu expiré, pour les prochaines venues. */
+        if(/\/r\/[a-zA-Z0-9-]+$/.test(topic)) publier(topic, null, true);
+        signalements.delete(msg.id);
+        return;
+      }
+      var existant = signalements.get(msg.id);
+      signalements.set(msg.id, {
+        id: msg.id, categorie: msg.categorie, lat: msg.lat, lng: msg.lng,
+        note: typeof msg.note === "string" ? msg.note.slice(0,140) : "",
+        ts: msg.ts, expire: existant ? Math.max(expire, existant.expireAjuste || 0) : expire,
+        de: idValide(msg.de) ? msg.de : null,
+        votes: existant ? existant.votes : new Map()
+      });
+      rafraichirSignalements();
+      verifierAlertesMarche();
+      break;
+    }
+    case "presence": {
+      if(!idValide(msg.de) || !nombreValide(msg.lat,-90,90) || !nombreValide(msg.lng,-180,180)) return;
+      if(!tsValide(msg.ts)) return;
+      presences.set(msg.de, { lat:msg.lat, lng:msg.lng, ts:msg.ts,
+        pts: nombreValide(msg.pts,0,1000000) ? Math.round(msg.pts) : 0 });
+      rafraichirGardiennes();
+      break;
+    }
+    case "sos": {
+      if(!nombreValide(msg.lat,-90,90) || !nombreValide(msg.lng,-180,180)) return;
+      if(!tsValide(msg.ts)) return;
+      if([500,1000,2000].indexOf(msg.rayon) < 0) return;
+      if(msg.expire && msg.expire <= Date.now()){
+        if(/\/sos\/[a-zA-Z0-9-]+$/.test(topic)) publier(topic, null, true);
+        sosRecus.delete(msg.id); rafraichirSosEntrant(); return;
+      }
+      if(!moi.position) return; /* sans position, impossible de filtrer par rayon */
+      var d = distanceM(moi.position.lat, moi.position.lng, msg.lat, msg.lng);
+      if(d > msg.rayon) return; /* hors du rayon choisi par l'émettrice : on n'affiche pas */
+      var nouveau = !sosRecus.has(msg.id);
+      sosRecus.set(msg.id, { id:msg.id, de:msg.de, lat:msg.lat, lng:msg.lng,
+        rayon:msg.rayon, ts:msg.ts, approx:!!msg.approx, distance:d });
+      rafraichirSosEntrant();
+      if(nouveau) alerterTelephone();
+      verifierAlertesMarche();
+      break;
+    }
+    case "sos_close": {
+      if(sosRecus.delete(msg.id)) rafraichirSosEntrant();
+      break;
+    }
+    case "sos_ack": {
+      if(moi.sosActif && msg.sosId === moi.sosActif.id && idValide(msg.de) && msg.de !== moi.id){
+        moi.sosActif.accusees.add(msg.de);
+        rafraichirPanneauSosActif();
+      }
+      break;
+    }
+    case "trip_alert": {
+      if(!nombreValide(msg.lat,-90,90) || !nombreValide(msg.lng,-180,180) || !tsValide(msg.ts)) return;
+      if(msg.expire && msg.expire <= Date.now()){
+        if(/\/trip\/[a-zA-Z0-9-]+$/.test(topic)) publier(topic, null, true);
+        alertesTrajet.delete(msg.id); rafraichirSosEntrant(); return;
+      }
+      if(!moi.position) return;
+      var dt = distanceM(moi.position.lat, moi.position.lng, msg.lat, msg.lng);
+      if(dt > 2000) return;
+      var nouvelle = !alertesTrajet.has(msg.id);
+      alertesTrajet.set(msg.id, { id:msg.id, de:msg.de, lat:msg.lat, lng:msg.lng,
+        ts:msg.ts, note: typeof msg.note === "string" ? msg.note.slice(0,80) : "", distance:dt });
+      rafraichirSosEntrant();
+      if(nouvelle) alerterTelephone();
+      break;
+    }
+    case "report_vote": {
+      if(!idValide(msg.reportId) || !idValide(msg.de)) return;
+      if(msg.vote !== "toujours" && msg.vote !== "plus") return;
+      if(!tsValide(msg.ts)) return;
+      appliquerVote(msg.reportId, msg.de, msg.vote, topic);
+      break;
+    }
+    case "merci": {
+      if(!idValide(msg.reportId) || !idValide(msg.pour) || !idValide(msg.de)) return;
+      if(msg.pour !== appareilId || msg.de === appareilId) return;
+      if(mercisRecusIds.has(msg.id)) return;
+      mercisRecusIds.add(msg.id);
+      ecrireLocal(CLE.mercis, Array.from(mercisRecusIds).slice(-200));
+      pointsData.mercis += 1;
+      gagnerPoints(5);
+      retour($("retourMarche"), "ok", "💚 Une utilisatrice SCARLETT te dit merci : ton signalement l'a aidée. +5 points de gardienne.");
+      break;
+    }
+    case "trip_close": {
+      if(alertesTrajet.delete(msg.id)) rafraichirSosEntrant();
+      break;
+    }
+  }
+}
+/* ---------- Confirmations « toujours là / plus là » (façon Waze) ---------- */
+function appliquerVote(reportId, de, vote, topic){
+  var s = signalements.get(reportId);
+  if(!s) return; /* le signalement retenu arrivera peut-être après ; le vote retenu sera relu */
+  if(!s.votes) s.votes = new Map();
+  if(s.votes.has(de)) return;
+  s.votes.set(de, vote);
+  if(vote === "toujours"){
+    s.expireAjuste = Math.min(Math.max(s.expire, Date.now()) + 2*3600*1000, s.ts + 12*3600*1000);
+    s.expire = Math.max(s.expire, s.expireAjuste);
+  } else {
+    s.expireAjuste = Math.max(Date.now(), s.expire - 2*3600*1000);
+    s.expire = Math.min(s.expire, s.expireAjuste);
+    if(s.expire <= Date.now()){
+      signalements.delete(reportId);
+      if(topic) publier(topicCellule(s.lat,s.lng) + "/r/" + reportId, null, true);
+    }
+  }
+  rafraichirSignalements();
+}
+function voterSignalement(s, vote){
+  if(mesVotes[s.id]) return;
+  mesVotes[s.id] = vote;
+  ecrireLocal(CLE.votes, mesVotes);
+  var msg = { type:"report_vote", id:idAleatoire(), reportId:s.id,
+    de:appareilId, vote:vote, ts:Date.now() };
+  publier(topicCellule(s.lat,s.lng) + "/r/" + s.id + "/v/" + appareilId, msg, true);
+  appliquerVote(s.id, appareilId, vote, null);
+  gagnerPoints(2);
+  retour($("retourMarche"), "ok", vote === "toujours"
+    ? "Merci de confirmer : ce signalement reste visible plus longtemps. +2 points."
+    : "Noté : ce signalement disparaîtra plus vite. +2 points.");
+}
+function envoyerMerci(s){
+  if(!s.de || s.de === appareilId || mercisEnvoyes.has(s.id)) return;
+  mercisEnvoyes.add(s.id);
+  ecrireLocal(CLE.mercisEnvoyes, Array.from(mercisEnvoyes).slice(-200));
+  var msg = { type:"merci", id:idAleatoire(), reportId:s.id,
+    pour:s.de, de:appareilId, ts:Date.now() };
+  publier(topicCellule(s.lat,s.lng) + "/merci/" + s.id + "/" + appareilId, msg, true);
+  rafraichirSignalements();
+  retour($("retourMarche"), "ok", "💚 Merci envoyé à la gardienne qui a signalé. C'est comme ça que le réseau grandit.");
+}
+/* Chiffrement des alertes sensibles : le canal MQTT est public, donc
+   SOS et alertes de trajet voyagent chiffrés (AES-GCM) avec une clé
+   dérivée de la cellule géographique et du jour — seules les utilisatrices SCARLETT
+   abonnées à la zone (donc l'app) peuvent les lire. */
+var SECRET_RESEAU = "ange-gardien-reseau-v1-7f3a9c2e";
+function b64encode(buf){
+  var s = "", octets = new Uint8Array(buf);
+  octets.forEach(function(b){ s += String.fromCharCode(b); });
+  return btoa(s);
+}
+function b64decode(s){
+  var bin = atob(s), octets = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) octets[i] = bin.charCodeAt(i);
+  return octets;
+}
+function jourCle(decalage){
+  var d = new Date(Date.now() + (decalage||0)*86400000);
+  return d.getUTCFullYear() + "-" + (d.getUTCMonth()+1) + "-" + d.getUTCDate();
+}
+function cleCellule(cellule, decalage){
+  var materiel = new TextEncoder().encode(SECRET_RESEAU + "|" + cellule + "|" + jourCle(decalage));
+  return crypto.subtle.digest("SHA-256", materiel).then(function(empreinte){
+    return crypto.subtle.importKey("raw", empreinte, {name:"AES-GCM"}, false, ["encrypt","decrypt"]);
+  });
+}
+function publierChiffre(topic, msg, retenu){
+  if(!(window.crypto && crypto.subtle)){
+    publier(topic, msg, retenu); /* repli : position déjà arrondie à ~100 m */
+    return;
+  }
+  var cellule = celluleDe(msg.lat, msg.lng);
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  cleCellule(cellule, 0).then(function(cle){
+    return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, cle,
+      new TextEncoder().encode(JSON.stringify(msg)));
+  }).then(function(chiffre){
+    publier(topic, { type:msg.type + "_enc", id:msg.id,
+      iv:b64encode(iv), data:b64encode(chiffre), ts:Date.now() }, retenu);
+  }).catch(function(){ publier(topic, msg, retenu); });
+}
+function recevoirChiffre(msg, topic){
+  var m = /\/cell\/([^/]+)\//.exec(topic) || /\/cell\/([^/]+)$/.exec(topic);
+  if(!m || !(window.crypto && crypto.subtle)) return;
+  if(typeof msg.iv !== "string" || typeof msg.data !== "string") return;
+  if(msg.iv.length > 64 || msg.data.length > 4096) return;
+  var cellule = m[1];
+  [0,-1].reduce(function(chaine, decalage){
+    return chaine.catch(function(){
+      return cleCellule(cellule, decalage).then(function(cle){
+        return crypto.subtle.decrypt({name:"AES-GCM", iv:b64decode(msg.iv)}, cle, b64decode(msg.data));
+      }).then(function(clair){
+        var interieur = JSON.parse(new TextDecoder().decode(clair));
+        recevoir(interieur, topic);
+      });
+    });
+  }, Promise.reject());
+}
+function alerterTelephone(){
+  try{ if(navigator.vibrate) navigator.vibrate([300,120,300,120,500]); }catch(e){}
+}
+/* ---------- Carte Leaflet (repli liste si tuiles bloquées) ---------- */
+var carte = null, marqueurs = {}, marqueurMoi = null, cerclePrecision = null, erreursTuiles = 0;
+function initCarte(){
+  if(typeof L === "undefined"){
+    $("bandeauCarte").classList.add("visible");
+    $("carte").innerHTML = "<div style='padding:26px;text-align:center;color:var(--doux)'>La carte n'a pas pu charger.<br>La liste des signalements proches reste utilisable.</div>";
+    return;
+  }
+  carte = L.map("carte", { scrollWheelZoom:false }).setView([45.5017,-73.5673], 13);
+  var tuiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  });
+  tuiles.on("tileerror", function(){
+    erreursTuiles++;
+    if(erreursTuiles >= 4) $("bandeauCarte").classList.add("visible");
+  });
+  tuiles.on("tileload", function(){
+    if(erreursTuiles < 4) $("bandeauCarte").classList.remove("visible");
+  });
+  tuiles.addTo(carte);
+  carte.on("click", function(e){
+    carte.scrollWheelZoom.enable();
+    if(choisirSurCarte){
+      choisirSurCarte = false;
+      destinationChoisie = { lat:e.latlng.lat, lng:e.latlng.lng, label:"Point choisi sur la carte" };
+      $("destination").value = destinationChoisie.label;
+      $("aideDestination").textContent = "Destination placée sur la carte. Touche « Calculer l'itinéraire le plus sûr ».";
+      calculerItineraire();
+    }
+  });
+  setTimeout(function(){ carte.invalidateSize(); }, 350);
+}
+function iconeMarqueur(categorie){
+  var t = TYPES[categorie];
+  return L.divIcon({ className:"", iconSize:[30,30], iconAnchor:[15,28],
+    html:"<div class='marqueur " + categorie + "'><span>" + t.symbole + "</span></div>" });
+}
+function rafraichirMarqueurs(){
+  if(!carte) return;
+  var vus = {};
+  signalements.forEach(function(s){
+    vus[s.id] = true;
+    var contenu = "<b>" + echapper(TYPES[s.categorie].label) + "</b><br>" +
+      (s.note ? echapper(s.note) + "<br>" : "") +
+      "<small>" + fmtTemps(s.ts) + " · " + fmtRestant(s.expire) + " · position approx.</small>";
+    if(marqueurs[s.id]) marqueurs[s.id].setPopupContent(contenu);
+    else marqueurs[s.id] = L.marker([s.lat,s.lng], {icon:iconeMarqueur(s.categorie)})
+      .addTo(carte).bindPopup(contenu);
+  });
+  sosRecus.forEach(function(s){
+    vus["sos-"+s.id] = true;
+    var contenu = "<b>SOS en cours</b><br><small>à " + fmtDistance(s.distance) +
+      " · " + fmtTemps(s.ts) + "</small>";
+    if(marqueurs["sos-"+s.id]){
+      marqueurs["sos-"+s.id].setLatLng([s.lat,s.lng]).setPopupContent(contenu);
+    } else {
+      marqueurs["sos-"+s.id] = L.marker([s.lat,s.lng], {icon:L.divIcon({className:"",
+        iconSize:[34,34], iconAnchor:[17,17],
+        html:"<div class='sos-marqueur'>!</div>"})}).addTo(carte).bindPopup(contenu);
+    }
+  });
+  alertesTrajet.forEach(function(s){
+    vus["trip-"+s.id] = true;
+    var contenu = "<b>Check-in manqué</b><br><small>à " + fmtDistance(s.distance) +
+      " · " + fmtTemps(s.ts) + "</small>";
+    if(marqueurs["trip-"+s.id]) marqueurs["trip-"+s.id].setPopupContent(contenu);
+    else marqueurs["trip-"+s.id] = L.marker([s.lat,s.lng], {icon:L.divIcon({className:"",
+      iconSize:[34,34], iconAnchor:[17,17],
+      html:"<div class='sos-marqueur'>?</div>"})}).addTo(carte).bindPopup(contenu);
+  });
+  Object.keys(marqueurs).forEach(function(k){
+    if(!vus[k]){ carte.removeLayer(marqueurs[k]); delete marqueurs[k]; }
+  });
+}
+
+/* ---------- Position ---------- */
+function definirPosition(lat, lng, exacte, ville, precision){
+  var avant = moi.position;
+  moi.position = { lat:lat, lng:lng, exacte:exacte, ville:ville || null, precision:precision || null };
+  $("pucePosition").innerHTML = "Position : <strong>" +
+    echapper(exacte ? "GPS actif" : (ville ? ville + " (centre approx.)" : "approximative")) + "</strong>";
+  $("notePosition").innerHTML = exacte
+    ? "Position GPS reçue. Pour un signalement, elle sera <strong>arrondie à ~100 m</strong> avant tout envoi au réseau, SOS compris. Ta position exacte ne part que dans le SMS à ton cercle de confiance."
+    : "Centre approximatif de <strong>" + echapper(ville || "la zone choisie") + "</strong>. Pour signaler précisément et recevoir les SOS proches, touche « Utiliser ma position ».";
+  if(carte){
+    carte.setView([lat,lng], exacte ? 15 : 13);
+    if(marqueurMoi) marqueurMoi.setLatLng([lat,lng]);
+    else marqueurMoi = L.marker([lat,lng], {icon:L.divIcon({className:"",iconSize:[20,20],
+      iconAnchor:[10,10], html:"<div class='moi'></div>"})}).addTo(carte)
+      .bindPopup("Toi (position affichée localement seulement)");
+    if(cerclePrecision){ carte.removeLayer(cerclePrecision); cerclePrecision = null; }
+    if(exacte && precision) cerclePrecision = L.circle([lat,lng],
+      {radius:precision, color:"#10b981", weight:1, fillOpacity:.08}).addTo(carte);
+  }
+  if(!avant || celluleDe(avant.lat,avant.lng) !== celluleDe(lat,lng)) abonnerCellules();
+  envoyerPresence();
+  rafraichirSignalements();
+  rafraichirGardiennes();
+  majMessagePret();
+}
+function demanderPosition(silencieux){
+  if(!navigator.geolocation){
+    if(!silencieux) retour($("retourSignalement"), "erreur",
+      "La géolocalisation n'est pas disponible sur cet appareil. Choisis ta ville dans la liste.");
+    return;
+  }
+  $("btnGeo").disabled = true;
+  $("btnGeo").textContent = "◎ Localisation en cours…";
+  navigator.geolocation.getCurrentPosition(function(pos){
+    $("btnGeo").disabled = false;
+    $("btnGeo").textContent = "◎ Mettre à jour ma position";
+    definirPosition(pos.coords.latitude, pos.coords.longitude, true, null, pos.coords.accuracy);
+  }, function(){
+    $("btnGeo").disabled = false;
+    $("btnGeo").textContent = "◎ Utiliser ma position";
+    if(!silencieux){
+      $("notePosition").innerHTML = "Position refusée ou indisponible — aucun souci. <strong>Choisis ta ville</strong> dans la liste pour voir les signalements du secteur, et réessaie le GPS quand tu voudras recevoir les SOS proches.";
+      $("choixVille").focus();
+    }
+  }, { enableHighAccuracy:true, timeout:12000, maximumAge:60000 });
+}
+
+/* ---------- Présence des utilisatrices SCARLETT ---------- */
+function envoyerPresence(){
+  if(!moi.position) return;
+  if(!$("presenceVisible").checked) return;
+  publier(topicCellule(moi.position.lat, moi.position.lng), {
+    type:"presence", id:idAleatoire(), de:moi.id,
+    lat:arrondir(moi.position.lat,3), lng:arrondir(moi.position.lng,3), ts:Date.now(),
+    pts:pointsData.total
+  }, false);
+}
+function rafraichirGardiennes(){
+  var limite = Date.now() - EXPIRATION_PRESENCE, proches = 0, total = 0;
+  presences.forEach(function(p, id){
+    if(p.ts < limite){ presences.delete(id); return; }
+    total++;
+    if(moi.position && distanceM(moi.position.lat,moi.position.lng,p.lat,p.lng) <= 2000) proches++;
+  });
+  rafraichirClassement();
+  var el = $("puceGardiennes");
+  if(!moi.position){
+    el.innerHTML = "Utilisatrices SCARLETT actives : <strong>active ta position</strong>";
+  } else if(proches === 0){
+    el.innerHTML = "Utilisatrices SCARLETT actives à 2 km : <strong>aucune autre pour l'instant</strong>";
+  } else {
+    el.innerHTML = "Utilisatrices SCARLETT actives à 2 km : <strong>" + proches + " autre" + (proches>1?"s":"") + "</strong>";
+  }
+}
+
+/* ---------- Signalements : liste + score ---------- */
+function signalementsTries(){
+  var liste = Array.from(signalements.values())
+    .filter(function(s){ return s.expire > Date.now(); });
+  liste.forEach(function(s){
+    s.distance = moi.position ? distanceM(moi.position.lat,moi.position.lng,s.lat,s.lng) : null;
+  });
+  liste.sort(function(a,b){
+    if(a.distance != null && b.distance != null && Math.abs(a.distance-b.distance) > 50)
+      return a.distance - b.distance;
+    return b.ts - a.ts;
+  });
+  return liste;
+}
+function rafraichirSignalements(){
+  var liste = signalementsTries();
+  var ul = $("listeSignalements");
+  ul.innerHTML = "";
+  liste.slice(0,30).forEach(function(s){
+    var li = document.createElement("li");
+    var t = TYPES[s.categorie];
+    var miens = mesSignalements.has(s.id) || s.de === appareilId;
+    var nbToujours = 0, nbPlus = 0;
+    if(s.votes) s.votes.forEach(function(v){ if(v === "toujours") nbToujours++; else nbPlus++; });
+    var actions = "";
+    if(!miens){
+      var dejaVote = !!mesVotes[s.id];
+      actions = "<div class='sig-actions'>" +
+        "<button type='button' data-vote='toujours' data-id='" + echapper(s.id) + "'" + (dejaVote ? " disabled" : "") + ">👍 Toujours là" + (nbToujours ? " (" + nbToujours + ")" : "") + "</button>" +
+        "<button type='button' data-vote='plus' data-id='" + echapper(s.id) + "'" + (dejaVote ? " disabled" : "") + ">👎 Plus là" + (nbPlus ? " (" + nbPlus + ")" : "") + "</button>" +
+        (s.de ? "<button type='button' data-merci='" + echapper(s.id) + "'" + (mercisEnvoyes.has(s.id) ? " disabled" : "") + ">" +
+          (mercisEnvoyes.has(s.id) ? "💚 Merci envoyé" : "💚 Merci, ça m'aide") + "</button>" : "") +
+        "</div>";
+    } else {
+      actions = "<div class='sig-actions'><span class='sig-meta'>Ton signalement" +
+        (nbToujours ? " · confirmé " + nbToujours + " fois" : "") + "</span></div>";
+    }
+    li.innerHTML = "<div class='pastille " + s.categorie + "' aria-hidden='true'>" + t.symbole + "</div>" +
+      "<div class='sig-corps'><b>" + echapper(t.label) +
+      (s.distance != null ? " · " + fmtDistance(s.distance) : "") + "</b>" +
+      (s.note ? "<span class='sig-note'>" + echapper(s.note) + "</span><br>" : "") +
+      "<span class='sig-meta'>" + fmtTemps(s.ts) + " · " + fmtRestant(s.expire) + " · anonyme, position approx.</span>" +
+      actions + "</div>";
+    ul.appendChild(li);
+  });
+  ul.querySelectorAll("[data-vote]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var sig = signalements.get(b.getAttribute("data-id"));
+      if(sig) voterSignalement(sig, b.getAttribute("data-vote"));
+    });
+  });
+  ul.querySelectorAll("[data-merci]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var sig = signalements.get(b.getAttribute("data-merci"));
+      if(sig) envoyerMerci(sig);
+    });
+  });
+  $("listeVide").style.display = liste.length ? "none" : "block";
+  $("listeSous").textContent = !moi.position
+    ? "Active ta position ou choisis ta ville pour trier par distance."
+    : liste.length
+      ? liste.length + " signalement" + (liste.length>1?"s":"") + " récent" + (liste.length>1?"s":"") + " dans ta zone, du plus proche au plus loin."
+      : "Aucun signalement récent dans ta zone pour l'instant.";
+  rafraichirScore(liste);
+  rafraichirMarqueurs();
+}
+function rafraichirScore(liste){
+  var proches = moi.position
+    ? liste.filter(function(s){ return s.distance != null && s.distance <= 1000; })
+    : [];
+  if(!proches.length){
+    $("anneauScore").style.setProperty("--p", 0);
+    $("scoreValeur").textContent = "—";
+    $("scoreTexte").innerHTML = "<strong>Pas encore de signalement ici.</strong><br>" +
+      "Le score se calcule uniquement à partir des vrais signalements proches (rayon 1 km, 6 dernières heures). Sois la première à signaler ici.";
+    return;
+  }
+  var somme = 0, poidsTotal = 0;
+  proches.forEach(function(s){
+    var fraicheur = Math.max(.25, 1 - (Date.now()-s.ts)/EXPIRATION_SIGNALEMENT);
+    var proximite = 1 - Math.min(1, s.distance/1000) * .5;
+    var w = fraicheur * proximite;
+    somme += TYPES[s.categorie].poids * w;
+    poidsTotal += w;
+  });
+  var moyenne = poidsTotal ? somme/poidsTotal : 0; /* -3 .. +2 */
+  var score = Math.round(Math.max(0, Math.min(100, 55 + moyenne*22)));
+  var mot = score >= 75 ? "Rassurant" : score >= 55 ? "Plutôt calme" :
+            score >= 40 ? "Mitigé — reste vigilante" : "Tendu — prudence";
+  $("anneauScore").style.setProperty("--p", score);
+  $("scoreValeur").textContent = score;
+  $("scoreTexte").innerHTML = "<strong>" + mot + "</strong><br>Basé sur " + proches.length +
+    " signalement" + (proches.length>1?"s":"") + " dans un rayon de 1 km (6 dernières heures), " +
+    "pondéré par la distance et la fraîcheur.";
+}
+
+/* ---------- Retours visuels ---------- */
+function retour(el, genre, texte){
+  el.className = "retour " + genre;
+  el.textContent = texte;
+}
+/* ---------- Publier un signalement ---------- */
+function initTypes(){
+  var zone = $("typesSignalement");
+  Object.keys(TYPES).forEach(function(cle){
+    var t = TYPES[cle];
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "type-btn"; b.setAttribute("aria-pressed","false");
+    b.innerHTML = "<span class='pastille " + cle + "' aria-hidden='true'>" + t.symbole + "</span>" +
+      "<b>" + echapper(t.label) + "</b><small>" + echapper(t.desc) + "</small>";
+    b.addEventListener("click", function(){
+      moi.typeChoisi = cle;
+      zone.querySelectorAll(".type-btn").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+    });
+    zone.appendChild(b);
+  });
+}
+function publierSignalementType(categorie, note, el){
+  if(!moi.position){
+    retour(el,"erreur","Il me faut un secteur : touche « Utiliser ma position » ou choisis ta ville, puis réessaie.");
+    document.getElementById("carte-section").scrollIntoView({behavior:"smooth"});
+    return false;
+  }
+  var maintenant = Date.now();
+  var report = {
+    type:"report", id:idAleatoire(), de:appareilId, categorie:categorie,
+    lat:arrondir(moi.position.lat,3), lng:arrondir(moi.position.lng,3),
+    note:(note || "").slice(0,140),
+    ts:maintenant, expire:maintenant + EXPIRATION_SIGNALEMENT
+  };
+  var topic = topicCellule(report.lat, report.lng) + "/r/" + report.id;
+  var envoye = publier(topic, report, true);
+  signalements.set(report.id, { id:report.id, categorie:report.categorie,
+    lat:report.lat, lng:report.lng, note:report.note, ts:report.ts,
+    expire:report.expire, de:appareilId, votes:new Map() });
+  mesSignalements.add(report.id);
+  ecrireLocal(CLE.mesSignalements, Array.from(mesSignalements).slice(-200));
+  gagnerPoints(10);
+  rafraichirSignalements();
+  retour(el,"ok", envoye
+    ? "Merci. Ton signalement « " + TYPES[report.categorie].label +
+      " » est visible anonymement par les utilisatrices SCARLETT de ta zone pendant 6 h (position arrondie à ~100 m). +10 points de gardienne."
+    : "Signalement gardé sur ton appareil : il partira dès que le réseau reviendra. +10 points de gardienne.");
+  return true;
+}
+function publierSignalement(){
+  var el = $("retourSignalement");
+  if(!moi.typeChoisi){
+    retour(el,"erreur","Choisis d'abord un type de signalement (zone sûre, éclairage faible…).");
+    return;
+  }
+  if(publierSignalementType(moi.typeChoisi, $("noteSignalement").value.trim(), el))
+    $("noteSignalement").value = "";
+}
+function initEclair(){
+  var zone = $("signalementEclair");
+  Object.keys(TYPES).forEach(function(cle){
+    var t = TYPES[cle];
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", "Signaler en un tap : " + t.label);
+    b.innerHTML = "<span class='pastille " + cle + "' aria-hidden='true'>" + t.symbole + "</span>" +
+      echapper(t.label);
+    b.addEventListener("click", function(){
+      publierSignalementType(cle, "", $("retourMarche"));
+      try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+    });
+    zone.appendChild(b);
+  });
+}
+
+
+/* ---------- Mode Je marche (alertes devant toi, façon Waze) ---------- */
+var marche = { active:false, suivi:null, cap:null, dernierePos:null,
+               alertes:new Map(), dernierePresence:0 };
+var RAYON_ALERTE = { harcelement:400, eviter:400, eclairage:300, sure:250, foule:250, sos:1000 };
+function parler(texte){
+  if(!$("voixMarche").checked) return;
+  try{
+    if(!("speechSynthesis" in window)) return;
+    var u = new SpeechSynthesisUtterance(texte);
+    u.lang = "fr-CA"; u.rate = 1.02;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function montrerBanniere(genre, titre, texte){
+  var b = $("banniereMarche");
+  b.className = "banniere-alerte visible " + genre;
+  b.innerHTML = "<h2>" + echapper(titre) + "</h2><p>" + echapper(texte) + "</p>" +
+    "<div class='actions'><button class='btn btn-fantome' id='btnFermerBanniere' type='button'>Compris</button></div>";
+  $("btnFermerBanniere").addEventListener("click", function(){
+    b.className = "banniere-alerte"; b.innerHTML = "";
+  });
+}
+function declencherAlerte(cle, genre, titre, texte, distance){
+  var avant = marche.alertes.get(cle);
+  var maintenant = Date.now();
+  if(avant && maintenant - avant.ts < 5*60000 && distance > avant.distance - 50) return;
+  marche.alertes.set(cle, { ts:maintenant, distance:distance });
+  montrerBanniere(genre, titre, texte);
+  try{ if(navigator.vibrate)
+    navigator.vibrate(genre === "positive" ? [80] : [250,100,250]); }catch(e){}
+  parler(titre + ". " + texte);
+}
+function devantMoi(lat,lng){
+  if(!moi.position || marche.cap == null) return true; /* sans cap : on alerte autour */
+  var capVers = capDegres(moi.position.lat, moi.position.lng, lat, lng);
+  return ecartCap(marche.cap, capVers) <= 80;
+}
+function verifierAlertesMarche(){
+  if(!marche.active || !moi.position) return;
+  signalements.forEach(function(s){
+    if(s.expire <= Date.now() || mesSignalements.has(s.id)) return;
+    var d = distanceM(moi.position.lat, moi.position.lng, s.lat, s.lng);
+    if(d > (RAYON_ALERTE[s.categorie] || 300)) return;
+    if(!devantMoi(s.lat,s.lng)) return;
+    var negatif = TYPES[s.categorie].poids < 0;
+    declencherAlerte("sig-"+s.id,
+      s.categorie === "harcelement" ? "danger" : negatif ? "prudence" : "positive",
+      (negatif ? "Attention : " : "Bonne nouvelle : ") + TYPES[s.categorie].label.toLowerCase() +
+        " à " + fmtDistance(d) + (marche.cap != null ? " devant toi" : " autour de toi"),
+      negatif ? "Signalé " + fmtTemps(s.ts) + " par une utilisatrice SCARLETT. Reste vigilante, change de rue si tu peux."
+              : "Signalé " + fmtTemps(s.ts) + " par une utilisatrice SCARLETT. Un bon repère sur ton chemin.",
+      d);
+  });
+  sosRecus.forEach(function(s){
+    var d = distanceM(moi.position.lat, moi.position.lng, s.lat, s.lng);
+    if(d > RAYON_ALERTE.sos || !devantMoi(s.lat,s.lng)) return;
+    declencherAlerte("sos-"+s.id, "danger",
+      "SOS d'une utilisatrice SCARLETT à " + fmtDistance(d),
+      "Elle demande de l'aide près de toi. Si c'est sécuritaire, rapproche-toi ; sinon appelle le 911 pour elle.",
+      d);
+  });
+}
+function majPositionMarche(pos){
+  var lat = pos.coords.latitude, lng = pos.coords.longitude;
+  if(pos.coords.heading != null && isFinite(pos.coords.heading) &&
+     pos.coords.speed != null && pos.coords.speed > 0.5){
+    marche.cap = pos.coords.heading;
+  } else if(marche.dernierePos &&
+            distanceM(marche.dernierePos.lat, marche.dernierePos.lng, lat, lng) >= 8){
+    marche.cap = capDegres(marche.dernierePos.lat, marche.dernierePos.lng, lat, lng);
+  }
+  marche.dernierePos = { lat:lat, lng:lng };
+  var avant = moi.position;
+  moi.position = { lat:lat, lng:lng, exacte:true, ville:null, precision:pos.coords.accuracy };
+  $("pucePosition").innerHTML = "Position : <strong>GPS actif (marche)</strong>";
+  $("puceCap").innerHTML = "Direction : <strong>" +
+    (marche.cap != null ? nomDirection(marche.cap) : "en attente de mouvement") + "</strong>";
+  if(carte){
+    carte.panTo([lat,lng]);
+    if(marqueurMoi) marqueurMoi.setLatLng([lat,lng]);
+  }
+  if(!avant || celluleDe(avant.lat,avant.lng) !== celluleDe(lat,lng)) abonnerCellules();
+  if(Date.now() - marche.dernierePresence > 20000){
+    marche.dernierePresence = Date.now();
+    envoyerPresence();
+  }
+  rafraichirSignalements();
+  verifierAlertesMarche();
+}
+function basculerMarche(){
+  if(marche.active){
+    marche.active = false;
+    if(marche.suivi != null && navigator.geolocation) navigator.geolocation.clearWatch(marche.suivi);
+    marche.suivi = null;
+    $("btnMarche").textContent = "▶ Je marche";
+    $("puceMarche").innerHTML = "Marche guidée : <strong>arrêtée</strong>";
+    retour($("retourMarche"),"info","Marche guidée arrêtée. Les alertes devant toi sont en pause.");
+    return;
+  }
+  if(!navigator.geolocation){
+    retour($("retourMarche"),"erreur","La géolocalisation n'est pas disponible sur cet appareil : la marche guidée a besoin du GPS.");
+    return;
+  }
+  marche.active = true;
+  $("btnMarche").textContent = "■ Arrêter la marche guidée";
+  $("puceMarche").innerHTML = "Marche guidée : <strong>active — alertes devant toi</strong>";
+  retour($("retourMarche"),"ok","Marche guidée active. Garde l'app ouverte : je t'alerte devant toi, par bannière, vibration et voix. Au départ, le réseau peut être vide — tes signalements éclair aident les prochaines.");
+  marche.suivi = navigator.geolocation.watchPosition(majPositionMarche, function(){
+    retour($("retourMarche"),"erreur","GPS refusé ou indisponible : autorise la position pour la marche guidée.");
+    if(marche.active) basculerMarche();
+  }, { enableHighAccuracy:true, maximumAge:5000, timeout:15000 });
+  verifierAlertesMarche();
+}
+
+/* ---------- SOS ---------- */
+function initChoix(zoneId, options, valeurInitiale, rappel){
+  var zone = $(zoneId);
+  options.forEach(function(opt){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = opt.label;
+    b.setAttribute("aria-pressed", opt.valeur === valeurInitiale ? "true" : "false");
+    b.addEventListener("click", function(){
+      zone.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      rappel(opt.valeur);
+    });
+    zone.appendChild(b);
+  });
+}
+function ouvrirModaleSos(){
+  if(moi.sosActif){
+    $("panneauSosActif").scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  $("sosPositionInfo").textContent = !moi.position
+    ? "Aucune position pour l'instant : envoie d'abord ta position GPS (bouton sur la carte) ou choisis ta ville — le SOS a besoin de savoir où tu es."
+    : moi.position.exacte
+      ? "Position GPS prête. Les utilisatrices SCARLETT dans le rayon choisi verront ton alerte immédiatement (app ouverte ou installée)."
+      : "Attention : seule une position approximative (" + (moi.position.ville || "ville choisie") +
+        ") est connue. Le SOS partira de ce centre approximatif — le GPS serait beaucoup plus précis.";
+  $("voileSos").classList.add("visible");
+  $("btnConfirmerSos").focus();
+}
+function fermerModaleSos(){ $("voileSos").classList.remove("visible"); $("btnSos").focus(); }
+function diffuserSos(){
+  if(!moi.sosActif || !moi.position) return;
+  var s = moi.sosActif;
+  /* Canal public : position arrondie à ~100 m, jamais exacte. */
+  var msg = { type:"sos", id:s.id, de:moi.id,
+    lat:arrondir(moi.position.lat,3), lng:arrondir(moi.position.lng,3), rayon:s.rayon,
+    approx:true, ts:s.debut, expire:Date.now() + 60*60000 };
+  publierChiffre(topicCellule(msg.lat,msg.lng) + "/sos/" + s.id, msg, true);
+  publierChiffre(topicCellule(msg.lat,msg.lng), msg, false);
+}
+function envoyerSos(){
+  if(!moi.position){
+    fermerModaleSos();
+    document.getElementById("carte-section").scrollIntoView({behavior:"smooth"});
+    retour($("retourSignalement"),"erreur","Pour envoyer un SOS, active d'abord ta position ou choisis ta ville.");
+    return;
+  }
+  moi.sosActif = { id:idAleatoire(), debut:Date.now(), rayon:moi.rayonSos, accusees:new Set() };
+  fermerModaleSos();
+  diffuserSos();
+  rafraichirPanneauSosActif();
+  $("panneauSosActif").scrollIntoView({behavior:"smooth", block:"center"});
+  /* Position suivie pendant le SOS seulement. */
+  if(navigator.geolocation && moi.position.exacte){
+    moi.sosActif.suivi = navigator.geolocation.watchPosition(function(pos){
+      moi.position.lat = pos.coords.latitude;
+      moi.position.lng = pos.coords.longitude;
+      diffuserSos();
+    }, function(){}, { enableHighAccuracy:true, maximumAge:10000 });
+  }
+  moi.sosActif.minuterie = setInterval(function(){
+    diffuserSos(); rafraichirPanneauSosActif();
+  }, 30000);
+}
+function fermerSos(){
+  if(!moi.sosActif) return;
+  var s = moi.sosActif;
+  if(s.suivi != null && navigator.geolocation) navigator.geolocation.clearWatch(s.suivi);
+  clearInterval(s.minuterie);
+  if(moi.position){
+    var base = topicCellule(moi.position.lat, moi.position.lng);
+    publier(base + "/sos/" + s.id, null, true); /* efface le SOS retenu */
+    publier(base, { type:"sos_close", id:s.id, de:moi.id, ts:Date.now() }, false);
+  }
+  moi.sosActif = null;
+  rafraichirPanneauSosActif();
+  retour($("retourSignalement"),"ok","SOS fermé. Contente que tu sois en sécurité — ton alerte a été retirée du réseau.");
+}
+function rafraichirPanneauSosActif(){
+  var panneau = $("panneauSosActif");
+  if(!moi.sosActif){ panneau.className = "alerte-sos"; panneau.innerHTML = ""; return; }
+  var s = moi.sosActif;
+  var minutes = Math.floor((Date.now()-s.debut)/60000);
+  panneau.className = "alerte-sos visible";
+  panneau.innerHTML =
+    "<h2>Ton SOS est actif</h2>" +
+    "<p>Envoyé aux utilisatrices SCARLETT actives dans un rayon de " + fmtDistance(s.rayon) +
+    (minutes ? ", depuis " + minutes + " min" : " à l'instant") + ". " +
+    (s.accusees.size
+      ? "<strong>" + s.accusees.size + " utilisatrice" + (s.accusees.size>1?"s SCARLETT ont":" SCARLETT a") +
+        " confirmé pouvoir aider.</strong>"
+      : "Aucune confirmation reçue pour l'instant — le réseau dépend des utilisatrices SCARLETT proches, app ouverte.") +
+    "</p><p>En danger immédiat, appelle le 911 : le SOS complète les secours, il ne les remplace pas.</p>" +
+    "<div class='actions'>" +
+    "<a class='btn btn-rouge' href='tel:911'>Appeler le 911</a>" +
+    "<button class='btn btn-vert' id='btnSecurite' type='button'>✓ Je suis en sécurité</button>" +
+    "</div>";
+  $("btnSecurite").addEventListener("click", fermerSos);
+}
+function lienItineraire(lat,lng){
+  return "https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng;
+}
+function rafraichirSosEntrant(){
+  var panneau = $("alerteSosEntrant");
+  var items = [];
+  sosRecus.forEach(function(s){ items.push({genre:"sos", s:s}); });
+  alertesTrajet.forEach(function(s){ items.push({genre:"trip", s:s}); });
+  if(!items.length){
+    panneau.className = "alerte-sos"; panneau.innerHTML = "";
+    rafraichirMarqueurs();
+    return;
+  }
+  items.sort(function(a,b){ return a.s.distance - b.s.distance; });
+  panneau.className = "alerte-sos visible";
+  panneau.innerHTML = items.map(function(it){
+    var s = it.s;
+    var titre = it.genre === "sos"
+      ? "SOS d'une utilisatrice SCARLETT à " + fmtDistance(s.distance)
+      : "Check-in manqué à " + fmtDistance(s.distance);
+    var texte = it.genre === "sos"
+      ? "Une utilisatrice SCARLETT proche demande de l'aide (" + fmtTemps(s.ts) + ", rayon " + fmtDistance(s.rayon) + ")" +
+        (s.approx ? " — position approximative." : ".") +
+        " Si tu peux aider sans te mettre en danger, confirme-le ; sinon, appelle le 911 pour elle."
+      : "Une utilisatrice SCARLETT n'a pas répondu à son check-in de trajet (" + fmtTemps(s.ts) + ")" +
+        (s.note ? " — « " + echapper(s.note) + " »" : "") +
+        ". Si tu es proche et que c'est sécuritaire, rapproche-toi ou appelle le 911.";
+    return "<h2>" + echapper(titre) + "</h2><p>" + texte + "</p>" +
+      "<div class='actions'>" +
+      "<a class='btn btn-rouge' href='tel:911'>Appeler le 911</a>" +
+      "<a class='btn btn-fantome' target='_blank' rel='noopener' href='" + lienItineraire(s.lat,s.lng) + "'>Itinéraire vers elle</a>" +
+      (it.genre === "sos"
+        ? "<button class='btn btn-vert' data-ack='" + echapper(s.id) + "' type='button'>Je peux aider</button>"
+        : "") +
+      "</div>";
+  }).join("<hr style='border:none;border-top:1px solid rgba(255,255,255,.18);margin:18px 0'>");
+  panneau.querySelectorAll("[data-ack]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var s = sosRecus.get(b.getAttribute("data-ack"));
+      if(!s) return;
+      publier(topicCellule(s.lat,s.lng), { type:"sos_ack", id:idAleatoire(),
+        sosId:s.id, de:moi.id, ts:Date.now() }, false);
+      b.textContent = "✓ Confirmation envoyée";
+      b.disabled = true;
+    });
+  });
+  rafraichirMarqueurs();
+}
+
+
+/* ---------- Itinéraire le plus sûr ---------- */
+var destinationChoisie = null;   /* {lat,lng,label} */
+var lignesItineraire = [];
+var choisirSurCarte = false;
+function scoreTrajet(points){
+  var proches = [], somme = 0, poidsTotal = 0;
+  signalements.forEach(function(s){
+    if(s.expire <= Date.now()) return;
+    var d = distanceTrajetM(s.lat, s.lng, points);
+    if(d == null || d > 250) return;
+    var fraicheur = Math.max(.25, 1 - (Date.now()-s.ts)/EXPIRATION_SIGNALEMENT);
+    var proximite = 1 - (d/250)*.6;
+    var w = fraicheur * proximite;
+    somme += TYPES[s.categorie].poids * w;
+    poidsTotal += w;
+    proches.push({ s:s, distance:d });
+  });
+  proches.sort(function(a,b){ return a.distance - b.distance; });
+  if(!proches.length) return { score:null, proches:proches };
+  var moyenne = somme/poidsTotal;
+  return { score:Math.round(Math.max(0, Math.min(100, 55 + moyenne*22))), proches:proches };
+}
+function dessinerItineraires(routes){
+  if(!carte) return;
+  lignesItineraire.forEach(function(l){ carte.removeLayer(l); });
+  lignesItineraire = [];
+  routes.forEach(function(r, i){
+    var ligne = L.polyline(r.points, {
+      color: i === 0 ? "#3ddc97" : "#86a895",
+      weight: i === 0 ? 6 : 4, opacity: i === 0 ? .95 : .65,
+      dashArray: i === 0 ? null : "6 8"
+    }).addTo(carte);
+    lignesItineraire.push(ligne);
+  });
+  if(routes.length && routes[0].points.length)
+    carte.fitBounds(L.latLngBounds(routes[0].points), { padding:[30,30] });
+  if(destinationChoisie){
+    var m = L.marker([destinationChoisie.lat, destinationChoisie.lng]).addTo(carte)
+      .bindPopup("Destination : " + echapper(destinationChoisie.label));
+    lignesItineraire.push(m);
+  }
+}
+function afficherRoutes(routes, estimation){
+  routes.forEach(function(r){ r.analyse = scoreTrajet(r.points); });
+  var plusCourt = routes.slice().sort(function(a,b){ return a.distance - b.distance; })[0];
+  var plusSur = routes.slice().sort(function(a,b){
+    var sa = a.analyse.score == null ? -1 : a.analyse.score;
+    var sb = b.analyse.score == null ? -1 : b.analyse.score;
+    if(sb !== sa) return sb - sa;
+    return a.distance - b.distance;
+  })[0];
+  var ordre = [plusSur];
+  routes.forEach(function(r){ if(r !== plusSur) ordre.push(r); });
+  dessinerItineraires(ordre);
+  $("resultatItineraire").innerHTML = ordre.map(function(r){
+    var etiquettes = [];
+    if(r === plusSur && routes.length > 1) etiquettes.push("🟢 Le plus sûr");
+    if(r === plusCourt && routes.length > 1) etiquettes.push("⚡ Le plus court");
+    if(routes.length === 1) etiquettes.push(estimation ? "Estimation en ligne droite" : "Itinéraire piéton");
+    var a = r.analyse;
+    var scoreTxt = a.score == null
+      ? "<strong>Score de sécurité : inconnu</strong> — aucun signalement récent le long de ce parcours. Ce n'est pas une garantie : sois la première à signaler en marchant."
+      : "<strong>Score de sécurité : " + a.score + "/100</strong>, basé sur " + a.proches.length +
+        " signalement" + (a.proches.length>1?"s":"") + " à moins de 250 m du parcours.";
+    var avert = a.proches.filter(function(x){ return TYPES[x.s.categorie].poids < 0; })
+      .slice(0,4).map(function(x){
+        return "⚠ " + echapper(TYPES[x.s.categorie].label) + " à " + fmtDistance(x.distance) +
+          " du parcours (" + fmtTemps(x.s.ts) + ")";
+      }).join("<br>");
+    var positifs = a.proches.filter(function(x){ return TYPES[x.s.categorie].poids > 0; }).length;
+    return "<div class='route-carte" + (r === plusSur ? " recommande" : "") + "'>" +
+      "<h3>" + etiquettes.join(" · ") + "</h3>" +
+      "<p>" + fmtDistance(r.distance) + " · environ " + Math.max(1, Math.round(r.duree/60)) +
+      " min à pied" + (estimation ? " (estimation, pas un vrai chemin de rues)" : "") + "</p>" +
+      "<p>" + scoreTxt + "</p>" +
+      (positifs ? "<p>🟢 " + positifs + " repère" + (positifs>1?"s":"") + " rassurant" + (positifs>1?"s":"") + " le long du parcours.</p>" : "") +
+      (avert ? "<p class='avert'>" + avert + "</p>" : "") +
+      "</div>";
+  }).join("");
+}
+function calculerItineraire(){
+  var el = $("retourItineraire");
+  if(!moi.position){
+    retour(el,"erreur","Active d'abord ta position ou choisis ta ville : l'itinéraire part de là.");
+    document.getElementById("carte-section").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+  var texte = $("destination").value.trim();
+  function lancer(dest){
+    destinationChoisie = dest;
+    retour(el,"info","Calcul de l'itinéraire piéton vers « " + dest.label + " »…");
+    var coords = moi.position.lng + "," + moi.position.lat + ";" + dest.lng + "," + dest.lat;
+    var url = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/" + coords +
+      "?overview=full&geometries=geojson&alternatives=true";
+    fetch(url).then(function(r){ return r.json(); }).then(function(data){
+      if(!data || data.code !== "Ok" || !data.routes || !data.routes.length)
+        throw new Error("aucun itinéraire");
+      var routes = data.routes.map(function(rt){
+        return {
+          points: rt.geometry.coordinates.map(function(c){ return [c[1], c[0]]; }),
+          distance: rt.distance, duree: rt.duration
+        };
+      });
+      afficherRoutes(routes, false);
+      retour(el,"ok","Itinéraire calculé. Le tracé vert plein est le plus sûr selon les signalements actuels ; lance « Je marche » pour les alertes devant toi.");
+      document.getElementById("carte-section").scrollIntoView({behavior:"smooth"});
+    }).catch(function(){
+      var d = distanceM(moi.position.lat, moi.position.lng, dest.lat, dest.lng);
+      afficherRoutes([{
+        points:[[moi.position.lat,moi.position.lng],[dest.lat,dest.lng]],
+        distance:d, duree:d/1.4
+      }], true);
+      retour(el,"info","Le service d'itinéraire piéton ne répond pas : voici une estimation honnête en ligne droite, avec le score des signalements près de cette ligne. Ce n'est pas un vrai chemin de rues.");
+    });
+  }
+  if(destinationChoisie && (!texte || texte === destinationChoisie.label)){
+    lancer(destinationChoisie);
+    return;
+  }
+  if(!texte){
+    retour(el,"erreur","Écris une destination, ou touche « Choisir sur la carte » puis touche la carte.");
+    return;
+  }
+  retour(el,"info","Je cherche « " + texte + " » sur la carte OpenStreetMap…");
+  var urlGeo = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+    encodeURIComponent(texte);
+  fetch(urlGeo, { headers:{ "Accept":"application/json" } })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(!res || !res.length) throw new Error("introuvable");
+      lancer({ lat:parseFloat(res[0].lat), lng:parseFloat(res[0].lon),
+               label:res[0].display_name.split(",").slice(0,2).join(",") });
+    })
+    .catch(function(){
+      retour(el,"erreur","Destination introuvable ou service de cartes injoignable. Essaie un nom plus précis, ou choisis le point directement sur la carte.");
+    });
+}
+
+/* ---------- Trajet accompagné ---------- */
+var trajetChoix = { duree:30, intervalle:10 };
+function demarrerTrajet(){
+  if(!moi.position){
+    retour($("retourTrajet"),"erreur","Active d'abord ta position ou choisis ta ville, pour que l'alerte sache où tu es.");
+    document.getElementById("carte-section").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+  var maintenant = Date.now();
+  moi.trajet = {
+    id:idAleatoire(), debut:maintenant,
+    fin:maintenant + trajetChoix.duree*60000,
+    intervalle:trajetChoix.intervalle*60000,
+    prochainCheck:maintenant + trajetChoix.intervalle*60000,
+    note:$("trajetNote").value.trim().slice(0,80),
+    alerteEnvoyee:false, termine:false
+  };
+  $("trajetConfig").classList.add("cache");
+  $("trajetActif").classList.remove("cache");
+  retour($("retourTrajet"),"ok","Trajet commencé. Je te demanderai « tu vas bien ? » toutes les " +
+    trajetChoix.intervalle + " min. Garde l'app ouverte.");
+  majTrajet();
+  moi.trajet.minuterie = setInterval(majTrajet, 1000);
+}
+function majTrajet(){
+  var t = moi.trajet;
+  if(!t || t.termine) return;
+  var maintenant = Date.now();
+  var restantCheck = t.prochainCheck - maintenant;
+  var restantTotal = t.fin - maintenant;
+  $("compteTrajet").textContent = fmtCompte(Math.max(0, restantCheck));
+  $("compteLabel").textContent = t.alerteEnvoyee
+    ? "check-in manqué — alerte envoyée"
+    : "avant le prochain check-in · arrivée prévue dans " + fmtCompte(Math.max(0,restantTotal));
+  var barre = $("barreTrajet");
+  var pct = Math.max(0, Math.min(100, restantCheck / t.intervalle * 100));
+  barre.querySelector("i").style.width = pct + "%";
+  barre.classList.toggle("urgent", restantCheck < 60000);
+  $("trajetEtat").textContent = t.alerteEnvoyee
+    ? "Alerte envoyée aux utilisatrices SCARLETT proches. Touche « Je vais bien » pour l'annuler, ou envoie le message à ton cercle ci-dessous."
+    : restantCheck < 60000
+      ? "Check-in imminent : touche « Je vais bien » pour rassurer le réseau."
+      : "Tout va bien. Prochain check-in dans " + fmtCompte(restantCheck) + ".";
+  if(restantCheck <= 0 && !t.alerteEnvoyee) declencherAlerteTrajet();
+  if(restantTotal <= 0 && !t.alerteEnvoyee){
+    /* Durée écoulée sans arrivée confirmée : on demande, sans alarmer d'emblée. */
+    t.fin = maintenant + t.intervalle;
+  }
+}
+function declencherAlerteTrajet(){
+  var t = moi.trajet;
+  t.alerteEnvoyee = true;
+  alerterTelephone();
+  if(moi.position){
+    var msg = { type:"trip_alert", id:t.id, de:moi.id,
+      lat:arrondir(moi.position.lat,3), lng:arrondir(moi.position.lng,3), note:t.note,
+      ts:Date.now(), expire:Date.now() + 30*60000 };
+    publierChiffre(topicCellule(msg.lat,msg.lng) + "/trip/" + t.id, msg, true);
+    publierChiffre(topicCellule(msg.lat,msg.lng), msg, false);
+  }
+  var zone = $("trajetAlerteZone");
+  zone.innerHTML = "<div style='height:14px'></div><label>Préviens ton cercle maintenant</label>" +
+    "<div class='message-pret'>" + echapper(texteMessageAlerte(true)) + "</div>" +
+    "<div class='actions'>" + cercle.map(function(c){
+      return "<a class='btn btn-rouge' href='sms:" + encodeURIComponent(c.tel.replace(/[^+0-9]/g,"")) +
+        "?&body=" + encodeURIComponent(texteMessageAlerte(true)) + "'>SMS à " + echapper(c.nom) + "</a>";
+    }).join("") +
+    (cercle.length ? "" : "<a class='btn btn-fantome' href='#cercle'>Ajouter quelqu'un à mon cercle</a>") +
+    "</div>";
+  majMessagePret();
+}
+function jeVaisBien(){
+  var t = moi.trajet;
+  if(!t) return;
+  if(t.alerteEnvoyee){
+    t.alerteEnvoyee = false;
+    $("trajetAlerteZone").innerHTML = "";
+    if(moi.position){
+      var base = topicCellule(moi.position.lat, moi.position.lng);
+      publier(base + "/trip/" + t.id, null, true);
+      publier(base, { type:"trip_close", id:t.id, de:moi.id, ts:Date.now() }, false);
+    }
+    retour($("retourTrajet"),"ok","Alerte annulée — contente que tu ailles bien. Le trajet continue.");
+  }
+  t.prochainCheck = Date.now() + t.intervalle;
+  if(t.fin < t.prochainCheck) t.fin = t.prochainCheck;
+  majTrajet();
+}
+function terminerTrajet(arrivee){
+  var t = moi.trajet;
+  if(!t) return;
+  if(t.alerteEnvoyee) jeVaisBien();
+  clearInterval(t.minuterie);
+  t.termine = true;
+  moi.trajet = null;
+  $("trajetActif").classList.add("cache");
+  $("trajetConfig").classList.remove("cache");
+  retour($("retourTrajet"),"ok", arrivee
+    ? "Bien arrivée. Merci d'avoir marché avec le réseau SCARLETT — signale ton coin comme zone sûre si tu t'y sentais bien."
+    : "Trajet terminé.");
+}
+
+/* ---------- Cercle de confiance ---------- */
+function texteMessageAlerte(urgent){
+  var prenom = ($("monPrenom").value || "").trim();
+  var qui = prenom ? "C'est " + prenom + ". " : "";
+  var pos = moi.position
+    ? " Ma position : https://www.google.com/maps/search/?api=1&query=" +
+      moi.position.lat.toFixed(5) + "," + moi.position.lng.toFixed(5)
+    : "";
+  return urgent
+    ? qui + "Je n'ai pas répondu à mon check-in SCARLETT pendant mon trajet. " +
+      "Peux-tu m'appeler tout de suite ? Si je ne réponds pas, appelle le 911." + pos
+    : qui + "Je rentre à pied et je suis mon trajet avec SCARLETT. " +
+      "Si je ne te réécris pas bientôt, appelle-moi." + pos;
+}
+function majMessagePret(){ $("messagePret").textContent = texteMessageAlerte(false); }
+function rafraichirCercle(){
+  var ul = $("listeCercle");
+  ul.innerHTML = "";
+  cercle.forEach(function(c, i){
+    var li = document.createElement("li");
+    var telNet = c.tel.replace(/[^+0-9]/g,"");
+    li.innerHTML = "<div class='avatar' aria-hidden='true'>" + echapper((c.nom[0]||"?").toUpperCase()) + "</div>" +
+      "<div class='cercle-corps'><b>" + echapper(c.nom) + "</b><span>" + echapper(c.tel) + "</span></div>" +
+      "<div class='cercle-actions'>" +
+      "<a class='icon-btn' aria-label='Appeler " + echapper(c.nom) + "' href='tel:" + encodeURIComponent(telNet) + "'>☎</a>" +
+      "<a class='icon-btn' aria-label='Envoyer le message d'alerte à " + echapper(c.nom) +
+        "' href='sms:" + encodeURIComponent(telNet) + "?&body=" +
+        encodeURIComponent(texteMessageAlerte(true)) + "'>✉</a>" +
+      "<button class='icon-btn' aria-label='Retirer " + echapper(c.nom) + " du cercle' data-retirer='" + i + "' type='button'>✕</button>" +
+      "</div>";
+    ul.appendChild(li);
+  });
+  $("cercleVide").style.display = cercle.length ? "none" : "block";
+  ul.querySelectorAll("[data-retirer]").forEach(function(b){
+    b.addEventListener("click", function(){
+      cercle.splice(Number(b.getAttribute("data-retirer")), 1);
+      ecrireLocal(CLE.cercle, cercle);
+      rafraichirCercle();
+    });
+  });
+}
+/* ---------- PWA un fichier : icônes canvas + manifest blob ---------- */
+function dessinerIcone(taille){
+  var c = document.createElement("canvas");
+  c.width = c.height = taille;
+  var x = c.getContext("2d");
+  var g = x.createLinearGradient(0,0,taille,taille);
+  g.addColorStop(0,"#0e3220"); g.addColorStop(1,"#04120c");
+  x.fillStyle = g;
+  x.beginPath();
+  var r = taille*0.2;
+  x.moveTo(r,0); x.lineTo(taille-r,0); x.quadraticCurveTo(taille,0,taille,r);
+  x.lineTo(taille,taille-r); x.quadraticCurveTo(taille,taille,taille-r,taille);
+  x.lineTo(r,taille); x.quadraticCurveTo(0,taille,0,taille-r);
+  x.lineTo(0,r); x.quadraticCurveTo(0,0,r,0); x.fill();
+  /* Bouclier vert sécurité */
+  var cx = taille/2, haut = taille*0.16, bas = taille*0.86, demi = taille*0.3;
+  x.beginPath();
+  x.moveTo(cx, haut);
+  x.lineTo(cx+demi, haut+taille*0.1);
+  x.lineTo(cx+demi, taille*0.48);
+  x.quadraticCurveTo(cx+demi, taille*0.72, cx, bas);
+  x.quadraticCurveTo(cx-demi, taille*0.72, cx-demi, taille*0.48);
+  x.lineTo(cx-demi, haut+taille*0.1);
+  x.closePath();
+  var vertSecurite = x.createLinearGradient(0,haut,0,bas);
+  vertSecurite.addColorStop(0,"#6ee7b7"); vertSecurite.addColorStop(1,"#047857");
+  x.fillStyle = vertSecurite; x.fill();
+  /* Coche claire */
+  x.strokeStyle = "#04120c"; x.lineWidth = taille*0.07;
+  x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath();
+  x.moveTo(cx-taille*0.14, taille*0.5);
+  x.lineTo(cx-taille*0.04, taille*0.61);
+  x.lineTo(cx+taille*0.16, taille*0.37);
+  x.stroke();
+  return c.toDataURL("image/png");
+}
+function initPwa(){
+  try{
+    var icone192 = dessinerIcone(192), icone512 = dessinerIcone(512);
+    $("favicon").href = icone192;
+    $("appleIcon").href = icone192;
+    var manifest = {
+      name:"SCARLETT — réseau de sécurité entre femmes",
+      short_name:"SCARLETT",
+      description:"Carte vivante des zones sûres et à éviter, SOS de proximité, trajet accompagné. Anonyme, sécurité de base gratuite.",
+      lang:"fr", start_url:".", scope:".", display:"standalone",
+      orientation:"portrait", background_color:"#04120c", theme_color:"#04120c",
+      icons:[
+        { src:icone192, sizes:"192x192", type:"image/png", purpose:"any" },
+        { src:icone512, sizes:"512x512", type:"image/png", purpose:"any" },
+        { src:icone512, sizes:"512x512", type:"image/png", purpose:"maskable" }
+      ]
+    };
+    var lien = document.createElement("link");
+    lien.rel = "manifest";
+    lien.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:"application/manifest+json"}));
+    document.head.appendChild(lien);
+  }catch(e){ /* les instructions manuelles restent affichées */ }
+  var invite = null;
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    invite = e;
+    $("btnInstaller").classList.remove("cache");
+  });
+  $("btnInstaller").addEventListener("click", function(){
+    if(!invite) return;
+    var declencherInvite = invite["prompt"].bind(invite); /* API d'installation PWA */
+    declencherInvite();
+    invite.userChoice.then(function(){ invite = null; $("btnInstaller").classList.add("cache"); });
+  });
+  window.addEventListener("appinstalled", function(){
+    $("btnInstaller").classList.add("cache");
+  });
+}
+
+/* ---------- Initialisation ---------- */
+function init(){
+  initPwa();
+  initCarte();
+  initTypes();
+  initEclair();
+  rafraichirPoints();
+
+  var select = $("choixVille");
+  VILLES.forEach(function(v, i){
+    var o = document.createElement("option");
+    o.value = i; o.textContent = v[0];
+    select.appendChild(o);
+  });
+  select.addEventListener("change", function(){
+    if(select.value === "") return;
+    var v = VILLES[Number(select.value)];
+    definirPosition(v[1], v[2], false, v[0]);
+  });
+  $("btnGeo").addEventListener("click", function(){ demanderPosition(false); });
+
+  initChoix("choixRayon", [
+    {label:"500 m", valeur:500}, {label:"1 km", valeur:1000}, {label:"2 km", valeur:2000}
+  ], moi.rayonSos, function(v){ moi.rayonSos = v; });
+  initChoix("choixDuree", [15,30,45,60,90].map(function(m){
+    return {label:m + " min", valeur:m};
+  }), trajetChoix.duree, function(v){ trajetChoix.duree = v; });
+  initChoix("choixIntervalle", [1,5,10,15].map(function(m){
+    return {label:m + " min", valeur:m};
+  }), trajetChoix.intervalle, function(v){ trajetChoix.intervalle = v; });
+
+  $("btnPublier").addEventListener("click", publierSignalement);
+  $("btnMarche").addEventListener("click", basculerMarche);
+  $("btnItineraire").addEventListener("click", calculerItineraire);
+  $("btnDestinationCarte").addEventListener("click", function(){
+    choisirSurCarte = true;
+    $("aideDestination").textContent = "Touche la carte à l'endroit où tu vas…";
+    document.getElementById("carte-section").scrollIntoView({behavior:"smooth"});
+  });
+  $("destination").addEventListener("input", function(){ destinationChoisie = null; });
+  $("btnSos").addEventListener("click", ouvrirModaleSos);
+  $("btnAnnulerSos").addEventListener("click", fermerModaleSos);
+  $("btnConfirmerSos").addEventListener("click", envoyerSos);
+  $("voileSos").addEventListener("click", function(e){
+    if(e.target === $("voileSos")) fermerModaleSos();
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && $("voileSos").classList.contains("visible")) fermerModaleSos();
+  });
+
+  $("btnDemarrerTrajet").addEventListener("click", demarrerTrajet);
+  $("btnJeVaisBien").addEventListener("click", jeVaisBien);
+  $("btnArrivee").addEventListener("click", function(){ terminerTrajet(true); });
+
+  $("formCercle").addEventListener("submit", function(e){
+    e.preventDefault();
+    var nom = $("cercleNom").value.trim(), tel = $("cercleTel").value.trim();
+    if(!nom || tel.replace(/[^0-9]/g,"").length < 7){
+      retour($("retourCercle"),"erreur","Ajoute un prénom et un numéro valide (au moins 7 chiffres).");
+      return;
+    }
+    cercle.push({ nom:nom.slice(0,40), tel:tel.slice(0,24) });
+    ecrireLocal(CLE.cercle, cercle);
+    $("cercleNom").value = ""; $("cercleTel").value = "";
+    rafraichirCercle();
+    retour($("retourCercle"),"ok", nom + " fait partie de ton cercle. Gardé sur cet appareil seulement.");
+  });
+  $("btnCopierMessage").addEventListener("click", function(){
+    var texte = texteMessageAlerte(false);
+    function ok(){ retour($("retourCercle"),"ok","Message copié — colle-le dans ton appli de messagerie."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(texte).then(ok, function(){
+        retour($("retourCercle"),"info","Copie automatique bloquée : sélectionne le texte du message et copie-le manuellement.");
+      });
+    } else {
+      retour($("retourCercle"),"info","Sélectionne le texte du message et copie-le manuellement.");
+    }
+  });
+
+  $("formAttente").addEventListener("submit", function(e){
+    e.preventDefault();
+    var courriel = $("attenteCourriel").value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel)){
+      retour($("retourAttente"),"erreur","Entre un courriel valide pour être prévenue au lancement.");
+      return;
+    }
+    ecrireLocal(CLE.attente, { courriel:courriel, ts:Date.now() });
+    retour($("retourAttente"),"ok","C'est noté sur cet appareil. SCARLETT Premium (4,99 $ CA/mois) n'est pas encore en vente — aucun paiement demandé aujourd'hui, et la sécurité de base reste gratuite.");
+  });
+  var attente = lireLocal(CLE.attente, null);
+  if(attente && attente.courriel) $("attenteCourriel").value = attente.courriel;
+
+  var prenom = lireLocal(CLE.prenom, "");
+  if(typeof prenom === "string") $("monPrenom").value = prenom;
+  $("monPrenom").addEventListener("input", function(){
+    ecrireLocal(CLE.prenom, $("monPrenom").value.trim().slice(0,40));
+    majMessagePret();
+  });
+  var presence = lireLocal(CLE.presence, true);
+  $("presenceVisible").checked = presence !== false;
+  $("presenceVisible").addEventListener("change", function(){
+    ecrireLocal(CLE.presence, $("presenceVisible").checked);
+    if($("presenceVisible").checked) envoyerPresence();
+    retour($("retourConf"),"info", $("presenceVisible").checked
+      ? "Tu es visible comme utilisatrice SCARLETT active (position arrondie, anonyme)."
+      : "Pause : tu n'apparais plus comme utilisatrice SCARLETT active. Tu continues de recevoir les signalements et SOS proches.");
+  });
+
+  var effacerArme = false;
+  $("btnEffacer").addEventListener("click", function(){
+    if(!effacerArme){
+      effacerArme = true;
+      $("btnEffacer").textContent = "Confirmer l'effacement de mes données locales";
+      retour($("retourConf"),"info","Cela efface ton cercle de confiance, ton prénom, tes points de gardienne et ton inscription SCARLETT Premium de cet appareil. Touche à nouveau pour confirmer.");
+      setTimeout(function(){
+        effacerArme = false;
+        $("btnEffacer").textContent = "Effacer mes données locales";
+      }, 6000);
+      return;
+    }
+    Object.keys(CLE).forEach(function(k){
+      try{ localStorage.removeItem(CLE[k]); }catch(e){}
+    });
+    cercle = []; $("monPrenom").value = ""; $("attenteCourriel").value = "";
+    pointsData = { total:0, mercis:0 };
+    mesSignalements.clear(); mesVotes = {};
+    mercisRecusIds.clear(); mercisEnvoyes.clear();
+    rafraichirPoints(); rafraichirSignalements();
+    $("presenceVisible").checked = true;
+    rafraichirCercle(); majMessagePret();
+    effacerArme = false;
+    $("btnEffacer").textContent = "Effacer mes données locales";
+    retour($("retourConf"),"ok","Données locales effacées de cet appareil.");
+  });
+
+  rafraichirCercle();
+  majMessagePret();
+  rafraichirSignalements();
+  rafraichirGardiennes();
+  connecterMqtt();
+
+  /* Présence toutes les 30 s ; ménage des expirations chaque minute. */
+  setInterval(envoyerPresence, 30000);
+  setInterval(function(){
+    var change = false;
+    signalements.forEach(function(s, id){
+      if(s.expire <= Date.now()){ signalements.delete(id); change = true; }
+    });
+    if(change) rafraichirSignalements();
+    rafraichirGardiennes();
+    if(moi.sosActif) rafraichirPanneauSosActif();
+  }, 60000);
+  setInterval(rafraichirSignalements, 300000);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
